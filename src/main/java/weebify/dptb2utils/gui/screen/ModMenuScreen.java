@@ -96,6 +96,6 @@ public class ModMenuScreen extends Screen {
 
         graphics.drawCenteredString(this.font, this.title, this.width/2, 20, CommonColors.WHITE);
         graphics.drawCenteredString(this.font, String.format("isInDPTB2: %b", mod.isInDPTB2), this.width/2, this.height - 45 - 10, mod.isInDPTB2 ? 0xFF55FF55 : 0xFFFF5555);
-        graphics.drawCenteredString(this.font, String.format("currentMap: %s", DPTB2Utils.MAPS_LIST[mod.currentMap]), this.width/2, this.height - 65 - 10, mod.currentMap == 0 ? 0xFFFF5555 : 0xFFFFFFFF);
+        graphics.drawCenteredString(this.font, String.format("currentMap: %s", DPTB2Utils.MAPS_LIST[mod.currentMap]), this.width/2, this.height - 35 - 10, mod.currentMap == 0 ? 0xFFFF5555 : 0xFFFFFFFF);
     }
 }
