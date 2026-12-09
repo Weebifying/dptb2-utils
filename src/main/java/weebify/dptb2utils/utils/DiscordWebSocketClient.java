@@ -164,6 +164,7 @@ public class DiscordWebSocketClient extends WebSocketClient {
         data.put("version", DPTB2Utils.VERSION);
         data.put("mc", MC.getVersion());
         data.put("serverId", serverId);
+        data.put("consent", mod.isInDPTB2 && mod.getBoolConfig("others.consentRamper"));
         this.sendModMessage("greet", data);
 
         sendMicroEvents();
@@ -179,6 +180,7 @@ public class DiscordWebSocketClient extends WebSocketClient {
         data.put("version", DPTB2Utils.VERSION);
         data.put("mc", MC.getVersion());
         data.put("trustedKey", trustedKey);
+        data.put("consent", mod.isInDPTB2 && mod.getBoolConfig("others.consentRamper"));
         this.sendModMessage("greet", data);
 
         sendMicroEvents();

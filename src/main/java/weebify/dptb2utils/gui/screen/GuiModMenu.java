@@ -81,7 +81,7 @@ public class GuiModMenu extends GuiScreen {
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         this.drawDefaultBackground();
-        this.drawCenteredString(this.fontRendererObj, "DPTB2 Utils", this.width/2, 20, 0xFFFFFF);
+        this.drawCenteredString(this.fontRendererObj, String.format("DPTB2 Utils v%s", DPTB2Utils.VERSION), this.width/2, 20, 0xFFFFFF);
         this.drawCenteredString(this.fontRendererObj, String.format("isInDPTB2: %b", mod.isInDPTB2), this.width/2, this.height - 55 - 10, mod.isInDPTB2 ? 0x55FF55 : 0xFF5555);
         this.drawCenteredString(this.fontRendererObj, String.format("currentMap: %s", DPTB2Utils.MAPS_LIST[mod.currentMap]), this.width/2, this.height - 45 - 10, mod.currentMap == 0 ? 0xFF5555 : 0xFFFFFF);
 
