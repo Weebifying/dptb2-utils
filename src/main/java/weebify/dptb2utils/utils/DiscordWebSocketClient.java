@@ -175,7 +175,10 @@ public class DiscordWebSocketClient extends WebSocketClient {
                 "doorTimer", MicroTimerManager.doorTimer,
                 "lastEvent", MicroTimerManager.lastEvent,
                 "currentTraffic", MicroTimerManager.currentTraffic,
-                "currentDoor", MicroTimerManager.currentDoor
+                "currentDoor", MicroTimerManager.currentDoor,
+                "bankTimer", MicroTimerManager.bankTimer,
+                "bankStatus", MicroTimerManager.bankStatus,
+                "blessingTimer", MicroTimerManager.blessingTimer
         ));
     }
 
@@ -294,6 +297,10 @@ public class DiscordWebSocketClient extends WebSocketClient {
                 if (data.get("lastEvent") instanceof String s) MicroTimerManager.lastEvent = s;
                 if (data.get("currentTraffic") instanceof String s) MicroTimerManager.currentTraffic = s;
                 if (data.get("currentDoor") instanceof String s) MicroTimerManager.currentDoor = s;
+                if (data.get("bankTimer") instanceof Double d)  MicroTimerManager.bankTimer = d.intValue();
+                if (data.get("bankStatus") instanceof String s) MicroTimerManager.bankStatus = s;
+                if (data.get("blessingTimer") instanceof Double d)  MicroTimerManager.blessingTimer = d.intValue();
+
             } else if ("askGameVar".equalsIgnoreCase(type)) {
                 MC.getConnection().sendCommand("ᴡᴇᴇʙ◆⚅⚀βΓγ-ΔδενΞo-oΨ");
             }

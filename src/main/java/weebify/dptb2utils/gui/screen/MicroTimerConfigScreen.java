@@ -46,6 +46,7 @@ public class MicroTimerConfigScreen extends Screen {
                 MicroTimerManager.trafficTickToTime((!mod.isInDPTB2 || MicroTimerManager.trafficTimer < 0) ? r.nextInt(13201) : MicroTimerManager.trafficTimer, true),
                 MicroTimerManager.doorTickToTime((!mod.isInDPTB2 || MicroTimerManager.doorTimer < 0) ? r.nextInt(4801) : MicroTimerManager.doorTimer),
                 MicroTimerManager.blessingTickToTime((!mod.isInDPTB2 || MicroTimerManager.blessingTimer < 0) ? r.nextInt(201) : MicroTimerManager.blessingTimer),
+                MicroTimerManager.bankTickToTime((!mod.isInDPTB2 || MicroTimerManager.bankTimer < 0) ? r.nextInt(3601) : MicroTimerManager.bankTimer),
                 (!mod.isInDPTB2 || MicroTimerManager.lastEvent.isBlank()) ? MicroTimerManager.EVENTS_LIST[new Random().nextInt(0, MicroTimerManager.EVENTS_LIST.length)] : MicroTimerManager.lastEvent
         );
         this.textWidget.updatePosition(this.width, this.height);

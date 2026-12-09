@@ -265,6 +265,16 @@ public class ChatComponentMixin {
             ci.cancel();
         } else if (content.startsWith("* [!] A k Button Blessing k has spawned")) {
             MicroTimerManager.blessingTimer = 1200;
+        } else if (content.startsWith("*   THE BANK HAS CLOSED!")) {
+            MicroTimerManager.bankTimer = 3600;
+            MicroTimerManager.bankStatus = "§c§lCLOSED";
+        } else if (content.startsWith("*   The BANK is now off cooldown!")) {
+            MicroTimerManager.bankTimer = 0;
+        } else if (content.startsWith("*   THE BANK HAS BEEN BROKEN INTO!")) {
+            MicroTimerManager.bankStatus = "§a§lOPEN";
+        } else if (content.startsWith("*   BANK HEIST SUCCESS!")) {
+            MicroTimerManager.bankTimer = 72000;
+            MicroTimerManager.bankStatus = "§c§lCLOSED";
         } else if (content.startsWith("* + | >>") && mod.getBoolConfig("others.autoWelcome")) {
             for (Pattern p : AUTOWELCOME_PATTERNS) {
                 Matcher m = p.matcher(content);
