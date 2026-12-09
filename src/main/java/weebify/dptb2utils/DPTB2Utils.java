@@ -209,6 +209,8 @@ public class DPTB2Utils implements ClientModInitializer {
 
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			this.buttonTimerReset();
+			this.isInDPTB2 = false;
+			this.isRamper = false;
 			if (websocketClient != null && websocketClient.isOpen()) {
 				websocketClient.close();
 			}
@@ -419,7 +421,7 @@ public class DPTB2Utils implements ClientModInitializer {
 	}
 
 	public boolean shouldConnect() {
-		return this.getBoolConfig("others.discordRamper") && (this.isInDPTB2 || this.getBoolConfig("others.connectAnywhere") && mc.player != null);
+		return this.getBoolConfig("others.discordRamper") && (this.isInDPTB2 || this.getBoolConfig("others.connectAnywhere")) && mc.player != null;
 	}
 
 	public void refreshWptbStatus() throws InterruptedException {
