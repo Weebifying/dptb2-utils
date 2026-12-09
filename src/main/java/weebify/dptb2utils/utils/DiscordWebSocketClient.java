@@ -302,21 +302,22 @@ public class DiscordWebSocketClient extends WebSocketClient {
 
     @Override
     public void onClose(int code, String reason, boolean remote) {
-        if (!mod.tryingToConnect) {
-            MC.getToastManager().addToast(new NotificationToast("DPTBot", String.format("Disconnected: %s (code:%s)", reason, code), CommonColors.LIGHTER_GRAY, SoundEvents.BAT_TAKEOFF));
-        }
         DPTB2Utils.LOGGER.error("WebSocket connection closed: {} (code:{}, remote:{})", reason, code, remote);
+        if (this != mod.websocketClient) return;
+        if (!mod.tryingToConnect) {
+            MC.execute(() -> MC.getToastManager().addToast(new NotificationToast("DPTBot", String.format("Disconnected: %s (code:%s)", reason, code), CommonColors.LIGHTER_GRAY, SoundEvents.BAT_TAKEOFF)));
+        }
         this.clientsList = new ArrayList<>();
         MC.execute(this::retryConnection);
     }
 
     @Override
     public void onError(Exception ex) {
+        ex.printStackTrace();
+        if (this != mod.websocketClient) return;
         if (!mod.tryingToConnect) {
             MC.execute(() -> MC.getToastManager().addToast(new NotificationToast("DPTBot", "Connecting to DPTBot failed!", CommonColors.RED, SoundEvents.BAT_TAKEOFF)));
         }
-        ex.printStackTrace();
-        MC.execute(this::retryConnection);
     }
 
 //    public void sendModMessage(String type, String message) {
@@ -338,7 +339,7 @@ public class DiscordWebSocketClient extends WebSocketClient {
     public void retryConnection() {
         mod.tryingToConnect = true;
         mod.scheduleTask( 1200, () -> {
-            if ((mod.websocketClient == null || mod.websocketClient.isClosed()) & mod.getBoolConfig("others.discordRamper") && mod.tryingToConnect && mod.isInDPTB2) {
+            if ((mod.websocketClient == null || mod.websocketClient.isClosed()) && mod.tryingToConnect && mod.shouldConnect()) {
                 String host = mod.getStringConfig("others.dptbotHost");
                 int port = mod.getIntConfig("others.dptbotPort");
 
