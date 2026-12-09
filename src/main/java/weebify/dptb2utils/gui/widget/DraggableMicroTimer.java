@@ -19,7 +19,7 @@ public class DraggableMicroTimer extends AbstractWidget {
 
     public DraggableMicroTimer(float relX, float relY, String eventTime, String trafficTime, String doorTime, String blessingTime, String bankTime, String event) {
         super(0, 0,
-                computeWidth(event, eventTime, trafficTime, doorTime, blessingTime),
+                computeWidth(event, eventTime, trafficTime, doorTime, blessingTime, bankTime),
                 computeHeight(),
                 Component.nullToEmpty(eventTime));
         this.relX = relX;
@@ -32,9 +32,9 @@ public class DraggableMicroTimer extends AbstractWidget {
         this.bankTime = bankTime;
     }
 
-    private static int computeWidth(String event, String eventTime, String trafficTime, String doorTime, String blessingTime) {
+    private static int computeWidth(String event, String eventTime, String trafficTime, String doorTime, String blessingTime, String bankTime) {
         Font font = Minecraft.getInstance().font;
-        return Math.max(
+        int width = Math.max(
                 Math.max(
                         font.width(String.format("%s%s§r (%s§r)", MicroTimerManager.eventPrefix, event, eventTime)),
                         font.width(String.format("%s%s§r (%s§r)", MicroTimerManager.trafficPrefix, MicroTimerManager.LIGHTS_LIST[1], trafficTime))
@@ -43,11 +43,13 @@ public class DraggableMicroTimer extends AbstractWidget {
                         font.width(String.format("%s%s§r (%s§r)", MicroTimerManager.doorPrefix, "N/A", doorTime)),
                         font.width(String.format("%s%s", MicroTimerManager.blessingPrefix, blessingTime))
                 )
-        ) + 8;
+        );
+        width = Math.max(width, font.width(String.format("%s%s§r (%s§r)", MicroTimerManager.bankPrefix, bankTime, MicroTimerManager.BANK_LIST[1])));
+        return width + 8;
     }
 
     private static int computeHeight() {
-        int lineCount = 4;
+        int lineCount = 5;
         return lineCount * (Minecraft.getInstance().font.lineHeight + 3) + 5;
     }
 

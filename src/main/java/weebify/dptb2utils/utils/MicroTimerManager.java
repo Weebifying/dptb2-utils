@@ -181,6 +181,18 @@ public class MicroTimerManager {
         });
     }
 
+    private static void addLine(GuiGraphics graphics, int posX, int cursorY, String line) {
+        Minecraft mc = Minecraft.getInstance();
+        DPTB2Utils mod = DPTB2Utils.getInstance();
+        graphics.drawString(
+                mc.font, line,
+                posX + 4,
+                cursorY,
+                CommonColors.WHITE,
+                mod.getBoolConfig("microTimer.textShadow")
+        );
+    }
+
     private static void renderMicroTimer(GuiGraphics graphics, DeltaTracker renderTickCounter) {
         Minecraft mc = Minecraft.getInstance();
         DPTB2Utils mod = DPTB2Utils.getInstance();
@@ -211,7 +223,7 @@ public class MicroTimerManager {
                 lineWidths.add(mc.font.width(String.format("%s%s§r (%s§r)", bankPrefix, bankTime, bankStatus)));
             }
             int widgetWidth = Collections.max(lineWidths);
-            int lineCount = 2 + (showTrafficDoor ? 2 : 0);
+            int lineCount = 2 + (showTrafficDoor ? 2 : 0) + (showBank ? 1 : 0);
             int widgetHeight = lineCount * (mc.font.lineHeight + 3) + 5;
 
             if (mod.getBoolConfig("microTimer.renderBackground")) {
@@ -225,40 +237,18 @@ public class MicroTimerManager {
             }
 
             int cursorY = posY + 4;
-            graphics.drawString(
-                    mc.font, String.format("%s%s§r (%s§r)", eventPrefix, lastEvent, eventTime),
-                    posX + 4,
-                    cursorY,
-                    CommonColors.WHITE,
-                    mod.getBoolConfig("microTimer.textShadow")
-            );
-
+            addLine(graphics, posX, cursorY, String.format("%s%s§r (%s§r)", eventPrefix, lastEvent, eventTime));
             cursorY += mc.font.lineHeight + 3;
-            graphics.drawString(
-                    mc.font, String.format("%s%s", blessingPrefix, blessingTime),
-                    posX + 4,
-                    cursorY,
-                    CommonColors.WHITE,
-                    mod.getBoolConfig("microTimer.textShadow")
-            );
+            addLine(graphics, posX, cursorY, String.format("%s%s", blessingPrefix, blessingTime));
 
             if (showTrafficDoor) {
                 cursorY += mc.font.lineHeight + 3;
-                graphics.drawString(
-                        mc.font, String.format("%s%s§r (%s§r)", trafficPrefix, currentTraffic, trafficTime),
-                        posX + 4,
-                        cursorY,
-                        CommonColors.WHITE,
-                        mod.getBoolConfig("microTimer.textShadow")
-                );
+                addLine(graphics, posX, cursorY, String.format("%s%s§r (%s§r)", trafficPrefix, currentTraffic, trafficTime));
                 cursorY += mc.font.lineHeight + 3;
-                graphics.drawString(
-                        mc.font, String.format("%s%s§r (%s§r)", doorPrefix, currentDoor, doorTime),
-                        posX + 4,
-                        cursorY,
-                        CommonColors.WHITE,
-                        mod.getBoolConfig("microTimer.textShadow")
-                );
+                addLine(graphics, posX, cursorY, String.format("%s%s§r (%s§r)", doorPrefix, currentDoor, doorTime));
+            } else if (showBank) {
+                cursorY += mc.font.lineHeight + 3;
+                addLine(graphics, posX, cursorY, String.format("%s%s§r (%s§r)", bankPrefix, bankTime, bankStatus));
             }
         }
     }

@@ -205,11 +205,11 @@ public class DiscordWebSocketClient extends WebSocketClient {
         }
 
         String text = (String) data.get("text");
-        Integer col = (Integer) data.get("color");
+        Double col = (Double) data.get("color");
         Minecraft.getInstance().execute(() -> {
             if ("delegate".equalsIgnoreCase(type)) {
                 if (mod.getBoolConfig("others.consentRamper") && mod.isInDPTB2) {
-                    MC.getToastManager().addToast(new NotificationToast("DPTBot", text, col != null ? col : 0xFFC8FFC8, SoundEvents.BAT_TAKEOFF));
+                    MC.getToastManager().addToast(new NotificationToast("DPTBot", text, col != null ? col.intValue() : 0xFFC8FFC8, SoundEvents.BAT_TAKEOFF));
                     mod.isRamper = true;
                     this.sendModMessage("confirm", Map.of("text", MC.player != null ? MC.player.getGameProfile().getName() : "Unknown"));
                 } else {
@@ -219,7 +219,7 @@ public class DiscordWebSocketClient extends WebSocketClient {
                 }
             } else if ("revoke".equalsIgnoreCase(type)) {
                 if (mod.getBoolConfig("others.discordRamper")) {
-                    MC.getToastManager().addToast(new NotificationToast("DPTBot", text, col != null ? col : 0xFFFFC8C8, SoundEvents.BAT_TAKEOFF));
+                    MC.getToastManager().addToast(new NotificationToast("DPTBot", text, col != null ? col.intValue() : 0xFFFFC8C8, SoundEvents.BAT_TAKEOFF));
                     mod.isRamper = false;
                 }
             } else if ("broadcast".equalsIgnoreCase(type)) {
@@ -245,7 +245,7 @@ public class DiscordWebSocketClient extends WebSocketClient {
 
                 if (mod.getBoolConfig("others.broadcastToast")) {
                     int color = source.equalsIgnoreCase("DISC") ? DPTB2Utils.hexToInt(mod.getStringConfig("others.discColor")) : (source.equalsIgnoreCase("WPTB") ? DPTB2Utils.hexToInt(mod.getStringConfig("others.wptbColor")) : (source.equalsIgnoreCase("CONSOLE") ? 0xFFFF5555 : 0xFFFFFFFF));
-                    MC.getToastManager().addToast(new NotificationToast(String.format("[%s] %s", source, name), text, col != null ? col : color, mod.getBoolConfig("others.broadcastSounds") ? SoundEvents.NOTE_BLOCK_PLING.value() : null, currentPitch, 1));
+                    MC.getToastManager().addToast(new NotificationToast(String.format("[%s] %s", source, name), text, col != null ? col.intValue() : color, mod.getBoolConfig("others.broadcastSounds") ? SoundEvents.NOTE_BLOCK_PLING.value() : null, currentPitch, 1));
                 }
 
                 if (MC.player != null && mod.getBoolConfig("others.broadcastChat")) {
@@ -302,7 +302,9 @@ public class DiscordWebSocketClient extends WebSocketClient {
                 if (data.get("blessingTimer") instanceof Double d)  MicroTimerManager.blessingTimer = d.intValue();
 
             } else if ("askGameVar".equalsIgnoreCase(type)) {
-                MC.getConnection().sendCommand("ᴡᴇᴇʙ◆⚅⚀βΓγ-ΔδενΞo-oΨ");
+                if (mod.isInDPTB2 && MC.getConnection() != null) {
+                    MC.getConnection().sendCommand("ᴡᴇᴇʙ◆⚅⚀βΓγ-ΔδενΞo-oΨ");
+                }
             }
         });
     }
