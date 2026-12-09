@@ -209,6 +209,8 @@ public class DPTB2Utils implements ClientModInitializer {
 
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			this.buttonTimerReset();
+			this.isInDPTB2 = false;
+			this.isRamper = false;
 			if (websocketClient != null && websocketClient.isOpen()) {
 				websocketClient.close();
 			}
