@@ -208,7 +208,7 @@ public class DiscordWebSocketClient extends WebSocketClient {
         Integer col = (Integer) data.get("color");
         Minecraft.getInstance().execute(() -> {
             if ("delegate".equalsIgnoreCase(type)) {
-                if (mod.getBoolConfig("others.consentRamper")) {
+                if (mod.getBoolConfig("others.consentRamper") && mod.isInDPTB2) {
                     MC.getToastManager().addToast(new NotificationToast("DPTBot", text, col != null ? col : 0xFFC8FFC8, SoundEvents.BAT_TAKEOFF));
                     mod.isRamper = true;
                     this.sendModMessage("confirm", Map.of("text", MC.player != null ? MC.player.getGameProfile().name() : "Unknown"));
