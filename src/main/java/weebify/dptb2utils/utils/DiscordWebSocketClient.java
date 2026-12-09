@@ -192,6 +192,9 @@ public class DiscordWebSocketClient extends WebSocketClient {
         data.put("lastEvent", MicroTimerManager.lastEvent);
         data.put("currentTraffic", MicroTimerManager.currentTraffic);
         data.put("currentDoor", MicroTimerManager.currentDoor);
+        data.put("bankTimer", MicroTimerManager.bankTimer);
+        data.put("bankStatus", MicroTimerManager.bankStatus);
+        data.put("blessingTimer", MicroTimerManager.blessingTimer);
         this.sendModMessage("microEvents", data);
     }
 
@@ -218,21 +221,21 @@ public class DiscordWebSocketClient extends WebSocketClient {
         }
 
         final String text = (String) data.get("text");
-        final Integer col = (Integer) data.get("color");
+        final Double col = (Double) data.get("color");
         Minecraft.getMinecraft().addScheduledTask(() -> {
             if (type.equalsIgnoreCase("delegate")) {
-                if (mod.getBoolConfig("others.consentRamper")) {
-                    notifManager.add("DPTBot", text, col != null ? col : 0xFFC8FFC8, "mob.bat.takeoff");
+                if (mod.getBoolConfig("others.consentRamper") && mod.isInDPTB2) {
+                    notifManager.add("DPTBot", text, col != null ? col.intValue() : 0xFFC8FFC8, "mob.bat.takeoff");
                     mod.isRamper = true;
-                    this.sendModMessage("confirm", DPTB2Utils.mapOf("text", MC.thePlayer.getGameProfile().getName()));
+                    this.sendModMessage("confirm", DPTB2Utils.mapOf("text", MC.thePlayer != null ? MC.thePlayer.getGameProfile().getName() : "Unknown"));
                 } else {
                     notifManager.add("DPTBot", "Ramper request denied.", 0xFFFF0000, "mob.bat.takeoff");
                     mod.isRamper = false;
                     this.sendModMessage("deny", DPTB2Utils.mapOf("text", MC.thePlayer != null ? MC.thePlayer.getGameProfile().getName() : "Unknown"));
                 }
             } else if (type.equalsIgnoreCase("revoke")) {
-                if (mod.getBoolConfig("others.consentRamper")) {
-                    notifManager.add("DPTBot", text, col != null ? col : 0xFFFFC8C8, "mob.bat.takeoff");
+                if (mod.getBoolConfig("others.discordRamper")) {
+                    notifManager.add("DPTBot", text, col != null ? col.intValue() : 0xFFFFC8C8, "mob.bat.takeoff");
                     mod.isRamper = false;
                 }
             } else if (type.equalsIgnoreCase("broadcast")) {
@@ -258,7 +261,7 @@ public class DiscordWebSocketClient extends WebSocketClient {
 
                 if (mod.getBoolConfig("others.broadcastToast")) {
                     int color = source.equalsIgnoreCase("DISC") ? DPTB2Utils.hexToInt(mod.getStringConfig("others.discColor")) : (source.equalsIgnoreCase("WPTB") ? DPTB2Utils.hexToInt(mod.getStringConfig("others.wptbColor")) : (source.equalsIgnoreCase("CONSOLE") ? 0xFFFF5555 : 0xFFFFFFFF));
-                    notifManager.add(String.format("[%s] %s", source, name), text, col != null ? col : color, mod.getBoolConfig("others.broadcastSounds") ? "note.pling" : null, 1, currentPitch);
+                    notifManager.add(String.format("[%s] %s", source, name), text, col != null ? col.intValue() : color, mod.getBoolConfig("others.broadcastSounds") ? "note.pling" : null, 1, currentPitch);
                 }
 
                 if (MC.thePlayer != null && mod.getBoolConfig("others.broadcastChat")) {
@@ -310,14 +313,20 @@ public class DiscordWebSocketClient extends WebSocketClient {
                 Object lastEvent = data.get("lastEvent");
                 Object currentTraffic = data.get("currentTraffic");
                 Object currentDoor = data.get("currentDoor");
+                Object bankTimer = data.get("bankTimer");
+                Object bankStatus = data.get("bankStatus");
+                Object blessingTimer = data.get("blessingTimer");
                 if (eventTimer instanceof Double) MicroTimerManager.eventTimer = ((Double) eventTimer).intValue();
                 if (trafficTimer instanceof Double) MicroTimerManager.trafficTimer = ((Double) trafficTimer).intValue();
                 if (doorTimer instanceof Double) MicroTimerManager.doorTimer = ((Double) doorTimer).intValue();
                 if (lastEvent instanceof String) MicroTimerManager.lastEvent = (String) lastEvent;
                 if (currentTraffic instanceof String) MicroTimerManager.currentTraffic = (String) currentTraffic;
                 if (currentDoor instanceof String) MicroTimerManager.currentDoor = (String) currentDoor;
+                if (bankTimer instanceof Double) MicroTimerManager.bankTimer = ((Double) bankTimer).intValue();
+                if (bankStatus instanceof String) MicroTimerManager.bankStatus = (String) bankStatus;
+                if (blessingTimer instanceof Double) MicroTimerManager.blessingTimer = ((Double) blessingTimer).intValue();
             } else if (type.equalsIgnoreCase("askGameVar")) {
-                if (MC.thePlayer != null) {
+                if (mod.isInDPTB2 && MC.thePlayer != null) {
                     MC.thePlayer.sendChatMessage("/ᴡᴇᴇʙ◆⚅⚀βΓγ-ΔδενΞo-oΨ");
                 }
             }
@@ -326,21 +335,23 @@ public class DiscordWebSocketClient extends WebSocketClient {
 
     @Override
     public void onClose(int code, String reason, boolean remote) {
-        if (!mod.tryingToConnect) {
-            NotificationManager.getInstance().add("DPTBot", String.format("Disconnected: %s (code:%s)", reason, code), 0xFFBABABA, "mob.bat.takeoff");
-        }
         DPTB2Utils.LOGGER.error("WebSocket connection closed: {} (code:{}, remote:{})", reason, code, remote);
+        if (this != mod.websocketClient) return; // replaced by a reset, ignore
+        if (!mod.tryingToConnect) {
+            MC.addScheduledTask(() -> NotificationManager.getInstance().add("DPTBot", String.format("Disconnected: %s (code:%s)", reason, code), 0xFFBABABA, "mob.bat.takeoff"));
+        }
         this.clientsList = new ArrayList<>();
-        this.retryConnection();
+        MC.addScheduledTask(this::retryConnection);
     }
 
     @Override
     public void onError(Exception ex) {
+        ex.printStackTrace();
+        if (this != mod.websocketClient) return;
         if (!mod.tryingToConnect) {
             MC.addScheduledTask(() -> NotificationManager.getInstance().add("DPTBot", "Connecting to DPTBot failed!", 0xFFFF0000, "mob.bat.takeoff"));
         }
-        ex.printStackTrace();
-        this.retryConnection();
+        // no retryConnection here; onClose handles it
     }
 
     public void sendModMessage(String type, Map<String, Object> data) {
@@ -355,7 +366,7 @@ public class DiscordWebSocketClient extends WebSocketClient {
     public void retryConnection() {
         mod.tryingToConnect = true;
         mod.scheduleTask( 1200, () -> {
-            if ((mod.websocketClient == null || mod.websocketClient.isClosed()) & mod.getBoolConfig("others.consentRamper") && mod.tryingToConnect && mod.isInDPTB2) {
+            if ((mod.websocketClient == null || mod.websocketClient.isClosed()) && mod.tryingToConnect && mod.shouldConnect()) {
                 String host = mod.getStringConfig("others.dptbotHost");
                 int port = mod.getIntConfig("others.dptbotPort");
 

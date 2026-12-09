@@ -8,6 +8,7 @@ import net.minecraft.client.gui.GuiTextField;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.util.ResourceLocation;
 import weebify.dptb2utils.DPTB2Utils;
+import weebify.dptb2utils.utils.DiscordWebSocketClient;
 import weebify.dptb2utils.utils.ExternalIndicatorManager;
 
 import java.awt.*;
@@ -47,6 +48,7 @@ public class GuiDPTBotConfig extends GuiScreen {
         this.wptbColorInput.setText(mod.getStringConfig("others.wptbColor"));
 
         this.buttonList.add(new GuiButton(7, width / 2 - 80 - 75, 200, 150, 20, String.format("Broadcast Sounds: %s", mod.getBoolConfig("others.broadcastSounds") ? "ON" : "OFF")));
+        this.buttonList.add(new GuiButton(8, width / 2 + 80 - 75, 200, 150, 20, String.format("Connect From Anywhere: %s", mod.getBoolConfig("others.connectAnywhere") ? "ON" : "OFF")));
 
         this.hostInput = new GuiTextField(-1, fontRendererObj, width / 2 - 80 - 75, 225, 150, 20);
         this.hostInput.setText(mod.getStringConfig("others.dptbotHost"));
@@ -58,6 +60,7 @@ public class GuiDPTBotConfig extends GuiScreen {
 
         this.buttonList.add(new GuiButton(500, 30, this.height - 30 - 10,150, 20, String.format("Advanced Options: %s", this.showIPOptions ? "ON" : "OFF")));
         this.buttonList.add(new GuiButton(501, 30, this.height - 55 - 10,150, 20, "Refetch DPTBot IP"));
+        this.buttonList.add(new GuiButton(502, 30, this.height - 80 - 10,150, 20, "Attempt Connection Reset"));
 
         this.buttonList.add(new GuiButton(999, width / 2 - 75, height - 30 - 10, 150, 20, I18n.format("gui.done")));
     }
@@ -163,6 +166,11 @@ public class GuiDPTBotConfig extends GuiScreen {
             case 7:
                 button.displayString = String.format("Broadcast Sounds: %s", mod.toggleBoolConfig("others.broadcastSounds") ? "ON" : "OFF");
                 break;
+            case 8:
+                button.displayString = String.format("Connect From Anywhere: %s", mod.toggleBoolConfig("others.connectAnywhere") ? "ON" : "OFF");
+                this.mod.refreshWptbStatus();
+                this.mod.reassessRamperStatus();
+                break;
             case 500:
                 this.showIPOptions = !this.showIPOptions;
                 button.displayString = String.format("Advanced Options: %s", this.showIPOptions ? "ON" : "OFF");
@@ -172,6 +180,17 @@ public class GuiDPTBotConfig extends GuiScreen {
             case 501:
                 mod.fetchDPTBotIP();
                 break;
+            case 502: {
+                DiscordWebSocketClient old = mod.websocketClient;
+                mod.websocketClient = null;
+                mod.isRamper = false;
+                mod.tryingToConnect = false;
+                if (old != null && !old.isClosed()) {
+                    old.close();
+                }
+                mod.refreshWptbStatus();
+                break;
+            }
             case 999:
                 this.saveIPSettings();
                 this.mc.displayGuiScreen(this.parent);
@@ -190,7 +209,7 @@ public class GuiDPTBotConfig extends GuiScreen {
         this.drawCenteredString(fontRendererObj, String.format("isRamper: %b", mod.isRamper), this.width/2, this.height - 45 - 10, mod.isRamper ? 0xFF55FF55 : 0xFFFF5555);
 
         this.drawString(fontRendererObj, "§8[§xDISC§8] §xWeebify§f: Example Discord broadcast!", width/2 + 5, 154, DPTB2Utils.hexToInt(this.discColorInput.getText()));
-        this.drawString(fontRendererObj, "§8[§yWPTB§8] §yWeebify§f: Example WPTB client broadcast!", width/2 + 5, 179, DPTB2Utils.hexToInt(this.discColorInput.getText()));
+        this.drawString(fontRendererObj, "§8[§yWPTB§8] §yWeebify§f: Example WPTB client broadcast!", width/2 + 5, 179, DPTB2Utils.hexToInt(this.wptbColorInput.getText()));
 
         if (this.showError) {
             this.drawCenteredString(fontRendererObj, "Error loading custom indicator image:" + ExternalIndicatorManager.errorMessage, this.width/2, this.height - 70, 0xFF5555);

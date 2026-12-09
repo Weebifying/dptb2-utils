@@ -15,14 +15,17 @@ public class MicroTimerManager {
     public static int trafficTimer = -1;
     public static int doorTimer = -1;
     public static int blessingTimer = -1;
+    public static int bankTimer = -1;
     public static String lastEvent = "N/A";
     public static String currentTraffic = "N/A";
     public static String currentDoor = "N/A";
+    public static String bankStatus = "N/A";
 
     public static final String eventPrefix = "Last event: ";
+    public static final String blessingPrefix = "Button Blessing: ";
     public static final String trafficPrefix = "Traffic light: ";
     public static final String doorPrefix = "Door: ";
-    public static final String blessingPrefix = "Button Blessing: ";
+    public static final String bankPrefix = "Bank: ";
     public static String[] eventsList = {
             "§7§lMAYHEM",
             "§f§lDISABLED",
@@ -34,6 +37,10 @@ public class MicroTimerManager {
     public static String[] lightsList = {
             "§a§lGREEN",
             "§c§lRED"
+    };
+    public static String[] bankList = {
+            "§a§lOPEN",
+            "§c§lCLOSED"
     };
 
     public static MicroTimerManager instance;
@@ -121,6 +128,24 @@ public class MicroTimerManager {
         return timeText;
     }
 
+    public static String bankTickToTime(int ticks) {
+        if (ticks < 0) {
+            return "N/A";
+        }
+
+        int seconds = ticks / 20;
+        int minutes = seconds / 60;
+        seconds %= 60;
+        int hours = minutes / 60;
+        minutes %= 60;
+
+        String timeText = hours > 0 ? String.format("%02d:%02d:%02d", hours, minutes, seconds) : String.format("%02d:%02d", minutes, seconds);
+
+        if (ticks <= 300) return "§6" + timeText;
+        if (ticks <= 600) return "§e" + timeText;
+        return timeText;
+    }
+
     @SubscribeEvent
     public void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase == TickEvent.Phase.START) {
@@ -142,6 +167,10 @@ public class MicroTimerManager {
             if (MicroTimerManager.blessingTimer >= 0) {
                 MicroTimerManager.blessingTimer -= 1;
             }
+
+            if (MicroTimerManager.bankTimer > 0) {
+                MicroTimerManager.bankTimer -= 1;
+            }
         }
     }
 
@@ -161,20 +190,25 @@ public class MicroTimerManager {
             String trafficTime = MicroTimerManager.trafficTickToTime(MicroTimerManager.trafficTimer, !MicroTimerManager.currentTraffic.equals("§c§lRED"));
             String doorTime = MicroTimerManager.doorTickToTime(MicroTimerManager.doorTimer);
             String blessingTime = MicroTimerManager.blessingTickToTime(MicroTimerManager.blessingTimer);
+            String bankTime = MicroTimerManager.bankTickToTime(MicroTimerManager.bankTimer);
 
             boolean showTrafficDoor = mod.currentMap == 2;
+            boolean showBank = mod.currentMap == 1;
 
             String eventLine = String.format("%s%s§r (%s§r)", eventPrefix, lastEvent, eventTime);
             String blessingLine = String.format("%s%s", blessingPrefix, blessingTime);
             String trafficLine = String.format("%s%s§r (%s§r)", trafficPrefix, currentTraffic, trafficTime);
             String doorLine = String.format("%s%s§r (%s§r)", doorPrefix, currentDoor, doorTime);
+            String bankLine = String.format("%s%s§r (%s§r)", bankPrefix, bankTime, bankStatus);
 
             int widgetWidth = Math.max(mc.fontRendererObj.getStringWidth(eventLine), mc.fontRendererObj.getStringWidth(blessingLine));
             if (showTrafficDoor) {
                 widgetWidth = Math.max(widgetWidth, Math.max(mc.fontRendererObj.getStringWidth(trafficLine), mc.fontRendererObj.getStringWidth(doorLine)));
+            } else if (showBank) {
+                widgetWidth = Math.max(widgetWidth, mc.fontRendererObj.getStringWidth(bankLine));
             }
 
-            int lineCount = 2 + (showTrafficDoor ? 2 : 0);
+            int lineCount = 2 + (showTrafficDoor ? 2 : 0) + (showBank ? 1 : 0);
             int widgetHeight = lineCount * (mc.fontRendererObj.FONT_HEIGHT + 3) + 5;
 
             if (mod.getBoolConfig("microTimer.renderBackground")) {
@@ -223,9 +257,16 @@ public class MicroTimerManager {
                         0xFFFFFFFF,
                         mod.getBoolConfig("microTimer.textShadow")
                 );
+            } else if (showBank) {
+                cursorY += mc.fontRendererObj.FONT_HEIGHT + 3;
+                mc.fontRendererObj.drawString(
+                        bankLine,
+                        posX + 4,
+                        cursorY,
+                        0xFFFFFFFF,
+                        mod.getBoolConfig("microTimer.textShadow")
+                );
             }
-
-            NotificationManager.getInstance().render(event.resolution);
         }
     }
 }

@@ -43,7 +43,7 @@ import java.util.*;
 @Mod(modid = DPTB2Utils.MOD_ID, version = DPTB2Utils.VERSION)
 public class DPTB2Utils {
     public static final String MOD_ID = "dptb2-utils";
-    public static final String VERSION = "1.2.3-rc1";
+    public static final String VERSION = "1.2.3";
     public static final Logger LOGGER = LogManager.getLogger(MOD_ID);
 
     public ModConfigs config;
@@ -100,6 +100,7 @@ public class DPTB2Utils {
 
         this.initializeCommands();
         MinecraftForge.EVENT_BUS.register(this);
+        MinecraftForge.EVENT_BUS.register(NotificationManager.getInstance());
 
         ButtonTimerManager.initialize();
         ItemCooldownManager.initialize();
@@ -239,15 +240,19 @@ public class DPTB2Utils {
 
             StringBuilder s = new StringBuilder();
             for (Score score : scores) {
-                ScorePlayerTeam team = scoreboard.getPlayersTeam(score.getPlayerName());
-                String line = ScorePlayerTeam.formatPlayerName(team, "");
-                s.append(line);
+                String owner = score.getPlayerName();
+                if (owner == null || owner.startsWith("#")) continue; // hidden entries, same as vanilla's sidebar
+                ScorePlayerTeam team = scoreboard.getPlayersTeam(owner);
+                s.append(ScorePlayerTeam.formatPlayerName(team, owner));
             }
 
-            String content = s.toString().toLowerCase().replaceAll("§\\w", "").trim();
+            // 1.8 sidebar lines are split as prefix + owner + suffix, and Hypixel fills the owner part with
+            // colour codes / filler glyphs, so strip anything that isn't printable ASCII after the colour codes
+            String scoreboardContent = s.toString().toLowerCase().replaceAll("§\\w", "").replaceAll("[^\\x20-\\x7E]", "").trim();
+            LOGGER.info("scoreboardContent: {}", scoreboardContent);
 
             boolean alreadyInDPTB2 = this.isInDPTB2;
-            this.isInDPTB2 = content.contains("don't press the button 2") && content.contains("by cyborg023");
+            this.isInDPTB2 = scoreboardContent.contains("don't press the button 2") && scoreboardContent.contains("cyborg023");
 
             if (this.isInDPTB2 && !alreadyInDPTB2) {
                 NotificationManager.getInstance().add("DPTB2 Utils", "You are in Don't Press The Button 2!", 0xD2FFC8, "random.levelup");
@@ -256,16 +261,16 @@ public class DPTB2Utils {
                 }
                 // * [WPTB] 2 | 5,525 | 243,535 | Stargazer
             }
-//            if (this.isInDPTB2) {
-//                this.dptb2RecheckScheduled = true;
-//                this.currentMap = checkMap(mc.thePlayer.posX, mc.thePlayer.posY, mc.thePlayer.posZ);
-//            }
+
+            this.refreshWptbStatus();
         }
     }
 
     @SubscribeEvent
     public void onClientDisconnect(FMLNetworkEvent.ClientDisconnectionFromServerEvent event) {
        this.buttonTimerReset();
+       this.isInDPTB2 = false;
+       this.isRamper = false;
        if (websocketClient != null && websocketClient.isOpen()) {
            websocketClient.close();
        }
@@ -430,28 +435,34 @@ public class DPTB2Utils {
         }
     }
 
+    public boolean shouldConnect() {
+        return this.getBoolConfig("others.discordRamper") && (this.isInDPTB2 || this.getBoolConfig("others.connectAnywhere")) && mc.thePlayer != null;
+    }
+
     public void refreshWptbStatus() {
         String host = this.getStringConfig("others.dptbotHost");
         int port = this.getIntConfig("others.dptbotPort");
-        if (this.isInDPTB2 && this.getBoolConfig("others.discordRamper") && (this.websocketClient == null || !this.websocketClient.isOpen())) {
+        if (this.shouldConnect() && (this.websocketClient == null || !this.websocketClient.isOpen())) {
             LOGGER.info("Attempting Websocket connection to wss://{}:{}", host, port);
-            websocketClient = new DiscordWebSocketClient(String.format("wss://%s:%s", host, port));
-            websocketClient.setSocketFactory(DiscordWebSocketClient.TRUSTED_CONTEXT.getSocketFactory());
-            websocketClient.connect();
-        } else {
+            this.websocketClient = new DiscordWebSocketClient(String.format("wss://%s:%s", host, port));
+            this.websocketClient.setSocketFactory(DiscordWebSocketClient.TRUSTED_CONTEXT.getSocketFactory());
+            this.websocketClient.connect();
+        } else if (!this.shouldConnect()) {
             this.isRamper = false;
-            if (websocketClient != null && websocketClient.isOpen()) {
+            if (this.websocketClient != null && this.websocketClient.isOpen()) {
                 LOGGER.info("Closing Websocket connection to wss://{}:{}", host, port);
-                websocketClient.close();
+                this.websocketClient.close();
             }
+        } else {
+            this.reassessRamperStatus();
         }
     }
 
     public void reassessRamperStatus() {
-        LOGGER.info("isInDPTB2: {}, consentRamper: {}", this.isInDPTB2, this.getBoolConfig("others.consentRamper"));
-        if (this.isInDPTB2 && this.getBoolConfig("others.discordRamper")) {
+        LOGGER.info("isInDPTB2: {}, consentRamper: {}, connectAnywhere: {}", this.isInDPTB2, this.getBoolConfig("others.consentRamper"), this.getBoolConfig("others.connectAnywhere"));
+        if (this.shouldConnect()) {
             if (websocketClient != null && websocketClient.isOpen()) {
-                websocketClient.sendModMessage("reassessConsent", mapOf("name", mc.thePlayer != null ? mc.thePlayer.getGameProfile().getName() : "Unknown", "consent", this.getBoolConfig("others.consentRamper")));
+                websocketClient.sendModMessage("reassessConsent", mapOf("name", mc.thePlayer != null ? mc.thePlayer.getGameProfile().getName() : "Unknown", "consent", this.isInDPTB2 && this.getBoolConfig("others.consentRamper")));
             }
         } else {
             this.isRamper = false;

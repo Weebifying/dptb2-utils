@@ -4,7 +4,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.client.event.RenderGameOverlayEvent;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import weebify.dptb2utils.DPTB2Utils;
 import weebify.dptb2utils.gui.widget.Notification;
 
@@ -49,6 +52,15 @@ public class NotificationManager {
         }
     }
 
+
+    // drawn on its own instead of from the timer HUDs, so notifications show regardless of
+    // whether the player is in DPTB2 or has any timer enabled (like vanilla toasts on 26.1.2)
+    @SubscribeEvent
+    public void onRenderOverlay(RenderGameOverlayEvent.Post event) {
+        if (event.type != RenderGameOverlayEvent.ElementType.ALL) return;
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        this.render(event.resolution);
+    }
 
     public void render(ScaledResolution res) {
         Minecraft mc = Minecraft.getMinecraft();

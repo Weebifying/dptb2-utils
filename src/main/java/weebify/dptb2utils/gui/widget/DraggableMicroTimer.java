@@ -9,12 +9,12 @@ import weebify.dptb2utils.utils.MicroTimerManager;
 public class DraggableMicroTimer extends GuiButton {
     private boolean dragging = false;
     private final String event;
-    private final String eventTime, trafficTime, doorTime, blessingTime;
+    private final String eventTime, trafficTime, doorTime, blessingTime, bankTime;
     private int dragOffsetX, dragOffsetY;
     public float relX, relY;
 
-    public DraggableMicroTimer(float relX, float relY, String eventTime, String trafficTime, String doorTime, String blessingTime, String event) {
-        super(-1, 0, 0, computeWidth(event, eventTime, trafficTime, doorTime, blessingTime), computeHeight(), eventTime);
+    public DraggableMicroTimer(float relX, float relY, String eventTime, String trafficTime, String doorTime, String blessingTime, String bankTime, String event) {
+        super(-1, 0, 0, computeWidth(event, eventTime, trafficTime, doorTime, blessingTime, bankTime), computeHeight(), eventTime);
         this.relX = relX;
         this.relY = relY;
         this.event = event;
@@ -22,11 +22,12 @@ public class DraggableMicroTimer extends GuiButton {
         this.trafficTime = trafficTime;
         this.doorTime = doorTime;
         this.blessingTime = blessingTime;
+        this.bankTime = bankTime;
     }
 
-    private static int computeWidth(String event, String eventTime, String trafficTime, String doorTime, String blessingTime) {
+    private static int computeWidth(String event, String eventTime, String trafficTime, String doorTime, String blessingTime, String bankTime) {
         net.minecraft.client.gui.FontRenderer font = Minecraft.getMinecraft().fontRendererObj;
-        return Math.max(
+        int width = Math.max(
                 Math.max(
                         font.getStringWidth(String.format("%s%s§r (%s§r)", MicroTimerManager.eventPrefix, event, eventTime)),
                         font.getStringWidth(String.format("%s%s§r (%s§r)", MicroTimerManager.trafficPrefix, MicroTimerManager.lightsList[1], trafficTime))
@@ -35,11 +36,13 @@ public class DraggableMicroTimer extends GuiButton {
                         font.getStringWidth(String.format("%s%s§r (%s§r)", MicroTimerManager.doorPrefix, "N/A", doorTime)),
                         font.getStringWidth(String.format("%s%s", MicroTimerManager.blessingPrefix, blessingTime))
                 )
-        ) + 8;
+        );
+        width = Math.max(width, font.getStringWidth(String.format("%s%s§r (%s§r)", MicroTimerManager.bankPrefix, bankTime, MicroTimerManager.bankList[1])));
+        return width + 8;
     }
 
     private static int computeHeight() {
-        int lineCount = 4;
+        int lineCount = 5;
         return lineCount * (Minecraft.getMinecraft().fontRendererObj.FONT_HEIGHT + 3) + 5;
     }
 
@@ -93,6 +96,15 @@ public class DraggableMicroTimer extends GuiButton {
             cursorY += mc.fontRendererObj.FONT_HEIGHT + 3;
             mc.fontRendererObj.drawString(
                     String.format("%s%s§r (%s§r)", MicroTimerManager.doorPrefix, "N/A", this.doorTime),
+                    this.xPosition + 4,
+                    cursorY,
+                    0xFFFFFFFF,
+                    mod.getBoolConfig("microTimer.textShadow")
+            );
+
+            cursorY += mc.fontRendererObj.FONT_HEIGHT + 3;
+            mc.fontRendererObj.drawString(
+                    String.format("%s%s§r (%s§r)", MicroTimerManager.bankPrefix, this.bankTime, MicroTimerManager.bankList[1]),
                     this.xPosition + 4,
                     cursorY,
                     0xFFFFFFFF,

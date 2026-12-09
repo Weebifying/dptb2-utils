@@ -96,8 +96,6 @@ public class ButtonTimerManager {
                     0xFFFFFFFF,
                     mod.getBoolConfig("buttonTimer.textShadow")
             );
-
-            NotificationManager.getInstance().render(event.resolution);
         }
     }
 }
