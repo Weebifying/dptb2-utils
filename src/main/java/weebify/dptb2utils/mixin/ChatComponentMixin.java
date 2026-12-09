@@ -249,7 +249,7 @@ public class ChatComponentMixin {
                 // * [WPTB] 2 | 5,525 | 243,535 | Stargazer
                 Pattern p = Pattern.compile("\\* \\[WPTB] (\\d) \\| ([\\d,]+) \\| ([\\d,]+) \\| ([\\w\\s?!&]+)");
                 Matcher m = p.matcher(content);
-                if (mod.websocketClient != null && m.find()) {
+                if (mod.isInDPTB2 && mod.websocketClient != null && m.find()) {
                     mod.currentMap = Integer.parseInt(m.group(1));
                     int pkCiv = Integer.parseInt(m.group(2).replace(",", ""));
                     int bank = Integer.parseInt(m.group(3).replace(",", ""));

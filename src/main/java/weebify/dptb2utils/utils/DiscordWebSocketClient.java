@@ -147,7 +147,8 @@ public class DiscordWebSocketClient extends WebSocketClient {
                 "id", MC.player.getGameProfile().getId().toString().replace("-", ""),
                 "version", DPTB2Utils.VERSION,
                 "mc", MC.getLaunchedVersion(),
-                "serverId", serverId
+                "serverId", serverId,
+                "consent", mod.isInDPTB2 && mod.getBoolConfig("others.consentRamper")
         ));
 
         sendMicroEvents();
@@ -162,7 +163,8 @@ public class DiscordWebSocketClient extends WebSocketClient {
                 "id", MC.player.getGameProfile().getId().toString().replace("-", ""),
                 "version", DPTB2Utils.VERSION,
                 "mc", MC.getLaunchedVersion(),
-                "trustedKey", trustedKey
+                "trustedKey", trustedKey,
+                "consent", mod.isInDPTB2 && mod.getBoolConfig("others.consentRamper")
         ));
 
         sendMicroEvents();
