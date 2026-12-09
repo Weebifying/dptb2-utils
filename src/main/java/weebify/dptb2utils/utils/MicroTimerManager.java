@@ -195,7 +195,7 @@ public class MicroTimerManager {
         Minecraft mc = Minecraft.getInstance();
         DPTB2Utils mod = DPTB2Utils.getInstance();
 
-        if (mod.isInDPTB2 && mod.getBoolConfig("microTimer.enabled") && !(mc.screen instanceof MicroTimerConfigScreen)) {
+        if (mod.isInDPTB2 && mod.getBoolConfig("microTimer.enabled") && !(mc.gui.screen() instanceof MicroTimerConfigScreen)) {
             int width = mc.getWindow().getGuiScaledWidth();
             int height = mc.getWindow().getGuiScaledHeight();
             int posX = (int)(mod.getFloatConfig("microTimer.posX")*width);

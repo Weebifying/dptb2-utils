@@ -25,7 +25,7 @@ public class ModMenuScreen extends Screen {
         Minecraft mc = Minecraft.getInstance();
         this.addRenderableWidget(Button.builder(Component.nullToEmpty("Session's Boots List"), (btn) -> {
             assert this.minecraft != null;
-            this.minecraft.setScreen(new BootsListScreen(this, mod));
+            this.minecraft.gui.setScreen(new BootsListScreen(this, mod));
         }).bounds(this.width/2 - 80 - 75, 75, 150, 20).build());
 
         this.addRenderableWidget(Button.builder(Component.nullToEmpty(String.format("AutoCheer: %s", mod.getBoolConfig("others.autoCheer") ? "ON" : "OFF")), (btn) -> {
@@ -33,23 +33,23 @@ public class ModMenuScreen extends Screen {
         }).bounds(this.width/2 + 80 - 75, 75, 150, 20).build());
 
         this.addRenderableWidget(Button.builder(Component.nullToEmpty("Notifications Config"), (btn) -> {
-            mc.setScreen(new NotificationsScreen(this, mod));
+            mc.gui.setScreen(new NotificationsScreen(this, mod));
         }).bounds(this.width/2 - 80 - 75, 100, 150, 20).build());
 
         this.addRenderableWidget(Button.builder(Component.nullToEmpty("Button Timer HUD"), (btn) -> {
-            mc.setScreen(new ButtonTimerConfigScreen(this, mod));
+            mc.gui.setScreen(new ButtonTimerConfigScreen(this, mod));
         }).bounds(this.width/2 + 80 - 75, 100, 150, 20).build());
 
         this.addRenderableWidget(Button.builder(Component.nullToEmpty("DPTBot Config"), (btn) -> {
-            mc.setScreen(new DPTBotConfigScreen(this, mod));
+            mc.gui.setScreen(new DPTBotConfigScreen(this, mod));
         }).bounds(this.width/2 - 80 - 75, 125, 150, 20).build());
 
         this.addRenderableWidget(Button.builder(Component.nullToEmpty("Item Cooldown HUD"), (btn) -> {
-            mc.setScreen(new ItemCooldownConfigScreen(this, mod));
+            mc.gui.setScreen(new ItemCooldownConfigScreen(this, mod));
         }).bounds(this.width/2 + 80 - 75, 125, 150, 20).build());
 
         this.addRenderableWidget(Button.builder(Component.nullToEmpty("Micro Event Timer HUD"), (btn) -> {
-            mc.setScreen(new MicroTimerConfigScreen(this, mod));
+            mc.gui.setScreen(new MicroTimerConfigScreen(this, mod));
         }).bounds(this.width/2 - 80 - 75, 150, 150, 20).build());
 
         this.addRenderableWidget(Button.builder(Component.nullToEmpty(String.format("AutoWelcome: %s", mod.getBoolConfig("others.autoWelcome") ? "ON" : "OFF")), (btn) -> {

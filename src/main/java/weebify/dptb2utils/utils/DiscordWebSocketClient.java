@@ -89,7 +89,7 @@ public class DiscordWebSocketClient extends WebSocketClient {
     @Override
     public void onOpen(ServerHandshake handshakedata) {
         mod.tryingToConnect = false;
-        MC.execute(() -> MC.getToastManager().addToast(new NotificationToast("DPTBot", "Connected!", CommonColors.WHITE, SoundEvents.BAT_TAKEOFF)));
+        MC.execute(() -> MC.gui.toastManager().addToast(new NotificationToast("DPTBot", "Connected!", CommonColors.WHITE, SoundEvents.BAT_TAKEOFF)));
     }
 
     private String serverKey() {
@@ -211,17 +211,17 @@ public class DiscordWebSocketClient extends WebSocketClient {
         Minecraft.getInstance().execute(() -> {
             if ("delegate".equalsIgnoreCase(type)) {
                 if (mod.getBoolConfig("others.consentRamper") && mod.isInDPTB2) {
-                    MC.getToastManager().addToast(new NotificationToast("DPTBot", text, col != null ? col.intValue() : 0xFFC8FFC8, SoundEvents.BAT_TAKEOFF));
+                    MC.gui.toastManager().addToast(new NotificationToast("DPTBot", text, col != null ? col.intValue() : 0xFFC8FFC8, SoundEvents.BAT_TAKEOFF));
                     mod.isRamper = true;
                     this.sendModMessage("confirm", Map.of("text", MC.player != null ? MC.player.getGameProfile().name() : "Unknown"));
                 } else {
-                    MC.getToastManager().addToast(new NotificationToast("DPTBot", "Ramper request denied.", CommonColors.RED, SoundEvents.BAT_TAKEOFF));
+                    MC.gui.toastManager().addToast(new NotificationToast("DPTBot", "Ramper request denied.", CommonColors.RED, SoundEvents.BAT_TAKEOFF));
                     mod.isRamper = false;
                     this.sendModMessage("deny", Map.of("text", MC.player != null ? MC.player.getGameProfile().name() : "Unknown"));
                 }
             } else if ("revoke".equalsIgnoreCase(type)) {
                 if (mod.getBoolConfig("others.discordRamper")) {
-                    MC.getToastManager().addToast(new NotificationToast("DPTBot", text, col != null ? col.intValue() : 0xFFFFC8C8, SoundEvents.BAT_TAKEOFF));
+                    MC.gui.toastManager().addToast(new NotificationToast("DPTBot", text, col != null ? col.intValue() : 0xFFFFC8C8, SoundEvents.BAT_TAKEOFF));
                     mod.isRamper = false;
                 }
             } else if ("broadcast".equalsIgnoreCase(type)) {
@@ -247,7 +247,7 @@ public class DiscordWebSocketClient extends WebSocketClient {
 
                 if (mod.getBoolConfig("others.broadcastToast")) {
                     int color = source.equalsIgnoreCase("DISC") ? DPTB2Utils.hexToInt(mod.getStringConfig("others.discColor")) : (source.equalsIgnoreCase("WPTB") ? DPTB2Utils.hexToInt(mod.getStringConfig("others.wptbColor")) : (source.equalsIgnoreCase("CONSOLE") ? 0xFFFF5555 : 0xFFFFFFFF));
-                    MC.getToastManager().addToast(new NotificationToast(String.format("[%s] %s", source, name), text, col != null ? col.intValue() : color, mod.getBoolConfig("others.broadcastSounds") ? SoundEvents.NOTE_BLOCK_PLING.value() : null, currentPitch, 1));
+                    MC.gui.toastManager().addToast(new NotificationToast(String.format("[%s] %s", source, name), text, col != null ? col.intValue() : color, mod.getBoolConfig("others.broadcastSounds") ? SoundEvents.NOTE_BLOCK_PLING.value() : null, currentPitch, 1));
                 }
 
                 if (MC.player != null && mod.getBoolConfig("others.broadcastChat")) {
@@ -316,7 +316,7 @@ public class DiscordWebSocketClient extends WebSocketClient {
         DPTB2Utils.LOGGER.error("WebSocket connection closed: {} (code:{}, remote:{})", reason, code, remote);
         if (this != mod.websocketClient) return;
         if (!mod.tryingToConnect) {
-            MC.execute(() -> MC.getToastManager().addToast(new NotificationToast("DPTBot", String.format("Disconnected: %s (code:%s)", reason, code), CommonColors.LIGHTER_GRAY, SoundEvents.BAT_TAKEOFF)));
+            MC.execute(() -> MC.gui.toastManager().addToast(new NotificationToast("DPTBot", String.format("Disconnected: %s (code:%s)", reason, code), CommonColors.LIGHTER_GRAY, SoundEvents.BAT_TAKEOFF)));
         }
         this.clientsList = new ArrayList<>();
         MC.execute(this::retryConnection);
@@ -327,7 +327,7 @@ public class DiscordWebSocketClient extends WebSocketClient {
         ex.printStackTrace();
         if (this != mod.websocketClient) return;
         if (!mod.tryingToConnect) {
-            MC.execute(() -> MC.getToastManager().addToast(new NotificationToast("DPTBot", "Connecting to DPTBot failed!", CommonColors.RED, SoundEvents.BAT_TAKEOFF)));
+            MC.execute(() -> MC.gui.toastManager().addToast(new NotificationToast("DPTBot", "Connecting to DPTBot failed!", CommonColors.RED, SoundEvents.BAT_TAKEOFF)));
         }
     }
 

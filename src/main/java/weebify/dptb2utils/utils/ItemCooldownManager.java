@@ -172,7 +172,7 @@ public class ItemCooldownManager {
         Minecraft mc = Minecraft.getInstance();
         DPTB2Utils mod = DPTB2Utils.getInstance();
 
-        if (mod.isInDPTB2 && mod.getBoolConfig("itemCooldown.enabled") && !currentCooldowns.isEmpty() && !(mc.screen instanceof ItemCooldownConfigScreen)) {
+        if (mod.isInDPTB2 && mod.getBoolConfig("itemCooldown.enabled") && !currentCooldowns.isEmpty() && !(mc.gui.screen() instanceof ItemCooldownConfigScreen)) {
             int width = mc.getWindow().getGuiScaledWidth();
             int height = mc.getWindow().getGuiScaledHeight();
             int posX = (int)(mod.getFloatConfig("itemCooldown.posX")*width);

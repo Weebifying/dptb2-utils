@@ -71,7 +71,7 @@ public class ButtonTimerManager {
         Minecraft mc = Minecraft.getInstance();
         DPTB2Utils mod = DPTB2Utils.getInstance();
 
-        if (mod.isInDPTB2 && mod.getBoolConfig("buttonTimer.enabled") && !(mc.screen instanceof ButtonTimerConfigScreen)) {
+        if (mod.isInDPTB2 && mod.getBoolConfig("buttonTimer.enabled") && !(mc.gui.screen() instanceof ButtonTimerConfigScreen)) {
             int width = mc.getWindow().getGuiScaledWidth();
             int height = mc.getWindow().getGuiScaledHeight();
             int posX = (int)(mod.getFloatConfig("buttonTimer.posX")*width);

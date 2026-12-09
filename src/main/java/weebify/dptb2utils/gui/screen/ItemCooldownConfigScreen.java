@@ -57,7 +57,7 @@ public class ItemCooldownConfigScreen extends Screen {
             assert this.minecraft != null;
             this.mod.setFloatConfig("itemCooldown.posX", this.textWidget.relX);
             this.mod.setFloatConfig("itemCooldown.posY", this.textWidget.relY);
-            this.minecraft.setScreen(parent);
+            this.minecraft.gui.setScreen(parent);
         }).bounds(this.width / 2 - 75, this.height - 30 - 10, 150, 20).build());
     }
 

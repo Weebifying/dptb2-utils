@@ -268,7 +268,7 @@ public class DPTB2Utils implements ClientModInitializer {
 			this.isInDPTB2 = scoreboardContent.contains("don't press the button 2") && scoreboardContent.contains("cyborg023");
 
 			if (this.isInDPTB2 && !alreadyInDPTB2) {
-				client.getToastManager().addToast(new NotificationToast("DPTB2 Utils", "You are in Don't Press The Button 2!", 0xD2FFC8, SoundEvents.PLAYER_LEVELUP));
+				client.gui.toastManager().addToast(new NotificationToast("DPTB2 Utils", "You are in Don't Press The Button 2!", 0xD2FFC8, SoundEvents.PLAYER_LEVELUP));
 				client.getConnection().sendCommand("ᴡᴇᴇʙ◆⚅⚀βΓγ-ΔδενΞo-oΨ");
 				// * [WPTB] 2 | 5,525 | 243,535 | Stargazer
 			}
@@ -313,7 +313,7 @@ public class DPTB2Utils implements ClientModInitializer {
 
 		if (this.displayScreen) {
 			this.displayScreen = false;
-			mc.setScreen(new ModMenuScreen(this));
+			mc.gui.setScreen(new ModMenuScreen(this));
 		}
 
 		if (DiscordWebSocketClient.timer > 0) {

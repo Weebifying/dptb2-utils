@@ -165,7 +165,7 @@ public class BlockListScreen extends Screen {
         // ── Done button ──
         this.addRenderableWidget(Button.builder(Component.translatable("gui.done"), (btn) -> {
             assert this.minecraft != null;
-            this.minecraft.setScreen(parent);
+            this.minecraft.gui.setScreen(parent);
         }).bounds(this.width / 2 - 75, this.height - 30 - 10, 150, 20).build());
     }
 

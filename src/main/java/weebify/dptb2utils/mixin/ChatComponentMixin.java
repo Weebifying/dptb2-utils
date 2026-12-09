@@ -5,12 +5,14 @@ import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.client.gui.components.toasts.ToastManager;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.Component;
 import net.minecraft.ChatFormatting;
 
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -40,12 +42,30 @@ public class ChatComponentMixin {
             Pattern.compile("\\* + | >>> \\[Admin] ([\\w_]+) descends into the world! <<"),
             Pattern.compile("\\* + | >>> The \\[Owner], ([\\w_]+) has joined! <<<")
     );
+    @Unique
+    private static final Map<TextColor, ChatFormatting> LEGACY_COLORS = new HashMap<>();
+
+    static {
+        for (ChatFormatting f : ChatFormatting.values()) {
+            TextColor c = TextColor.fromLegacyFormat(f); // null for BOLD, RESET, etc.
+            if (c != null) LEGACY_COLORS.put(c, f);
+        }
+    }
+
+    @Unique
+    private static @Nullable ChatFormatting toChatFormatting(@Nullable TextColor color) {
+        if (color == null) return null;
+        for (Map.Entry<TextColor, ChatFormatting> e : LEGACY_COLORS.entrySet()) {
+            if (e.getKey().equals(color)) return e.getValue();
+        }
+        return null;
+    }
 
     @Unique
     private static void triggerNotif(String title, String message, int color, SoundEvent sfx) {
         DPTB2Utils mod = DPTB2Utils.getInstance();
         Minecraft mc = Minecraft.getInstance();
-        ToastManager toastManager = mc.getToastManager();
+        ToastManager toastManager = mc.gui.toastManager();
         if (mod.getBoolConfig("notifs.dontDelaySfx")) {
             mc.getSoundManager().play(SimpleSoundInstance.forUI(sfx, 1, 1));
         }
@@ -69,7 +89,7 @@ public class ChatComponentMixin {
         StringBuilder codes = new StringBuilder();
 
         if (style.getColor() != null) {
-            ChatFormatting color = ChatFormatting.getByName(style.getColor().serialize());
+            ChatFormatting color = toChatFormatting(style.getColor());
             if (color != null) codes.append(color);
         }
 
@@ -81,6 +101,8 @@ public class ChatComponentMixin {
 
         return codes.toString();
     }
+
+
 
     @Inject(method = "addMessageToDisplayQueue(Lnet/minecraft/client/multiplayer/chat/GuiMessage;)V", at = @At("HEAD"), cancellable = true)
     private void addVisibleMessageInject(GuiMessage message, CallbackInfo ci) {

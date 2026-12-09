@@ -1,7 +1,7 @@
 package weebify.dptb2utils.gui.widget;
 
 import net.minecraft.client.Minecraft;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.toasts.Toast.Visibility;

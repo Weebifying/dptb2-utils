@@ -139,13 +139,13 @@ public class DPTBotConfigScreen extends Screen {
 
 //        this.addDrawableChild(ButtonWidget.builder(Text.of("Block List"), (btn) -> {
 //            assert this.client != null;
-//            this.client.setScreen(new BlockListScreen(this, mod));
+//            this.client.gui.setScreen(new BlockListScreen(this, mod));
 //        }).dimensions(30, this.height - 30 - 35, 150, 20).build());
 
         this.addRenderableWidget(Button.builder(Component.translatable("gui.done"), (btn) -> {
             assert this.minecraft != null;
             this.saveIPSettings();
-            this.minecraft.setScreen(parent);
+            this.minecraft.gui.setScreen(parent);
         }).bounds(this.width / 2 - 75, this.height - 30 - 10, 150, 20).build());
     }
 
