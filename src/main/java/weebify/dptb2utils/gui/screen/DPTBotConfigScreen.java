@@ -15,6 +15,7 @@ import org.lwjgl.system.MemoryStack;
 import org.lwjgl.util.tinyfd.TinyFileDialogs;
 import weebify.dptb2utils.DPTB2Utils;
 import weebify.dptb2utils.mixin.GuiGraphicsInvoker;
+import weebify.dptb2utils.utils.DiscordWebSocketClient;
 import weebify.dptb2utils.utils.ExternalIndicatorManager;
 
 import java.io.File;
@@ -87,6 +88,16 @@ public class DPTBotConfigScreen extends Screen {
             btn.setMessage(Component.nullToEmpty(String.format("Broadcast Sounds: %s", mod.toggleBoolConfig("others.broadcastSounds") ? "ON" : "OFF")));
         }).bounds(this.width/2 - 80 - 75, 200, 150, 20).build());
 
+        this.addRenderableWidget(Button.builder(Component.nullToEmpty(String.format("Connect From Anywhere: %s", mod.getBoolConfig("others.connectAnywhere") ? "ON" : "OFF")), (btn) -> {
+            btn.setMessage(Component.nullToEmpty(String.format("Connect From Anywhere: %s", mod.toggleBoolConfig("others.connectAnywhere") ? "ON" : "OFF")));
+            try {
+                mod.refreshWptbStatus();
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+            mod.reassessRamperStatus();
+        }).bounds(this.width/2 + 80 - 75, 200, 150, 20).build());
+
         this.hostInput = new MultiLineEditBox(this.font, this.width / 2 - 80 - 75, 225, 150, 20, Component.nullToEmpty("Websocket Host"), Component.nullToEmpty(mod.getStringConfig("others.dptbotHost")));
         this.hostInput.setValue(mod.getStringConfig("others.dptbotHost"));
         this.hostInput.visible = false;
@@ -110,6 +121,21 @@ public class DPTBotConfigScreen extends Screen {
             mod.fetchDPTBotIP();
         }).bounds(30, this.height - 55 - 10,150, 20).build());
 
+        this.addRenderableWidget(Button.builder(Component.nullToEmpty("Attempt Connection Reset"), (btn) -> {
+            DiscordWebSocketClient old = mod.websocketClient;
+            mod.websocketClient = null;
+            mod.isRamper = false;
+            mod.tryingToConnect = false;
+            if (old != null && !old.isClosed()) {
+                old.close();
+            }
+            try {
+                mod.refreshWptbStatus();
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+        }).bounds(30, this.height - 80 - 10,150, 20).build());
+
 //        this.addDrawableChild(ButtonWidget.builder(Text.of("Block List"), (btn) -> {
 //            assert this.client != null;
 //            this.client.setScreen(new BlockListScreen(this, mod));
@@ -130,7 +156,7 @@ public class DPTBotConfigScreen extends Screen {
             filters.flip();
 
             String path = TinyFileDialogs.tinyfd_openFileDialog(
-                    "Select IndicatorImage",
+                    "Select Indicator Image",
                     SystemUtils.getUserHome().getAbsolutePath(),
                     filters,
                     "PNG Images (*.png)",

@@ -259,6 +259,7 @@ public class DPTB2Utils implements ClientModInitializer {
 			}
 
 			String scoreboardContent = s.toString().toLowerCase().replaceAll("§\\w", "");
+			LOGGER.info("scoreboardContent: {}", scoreboardContent);
 
 //			this.isInDPTB2 = title.contains("housing") && scoreboardContent.contains("don't press the button 2");
 			boolean alreadyInDPTB2 = this.isInDPTB2;
@@ -270,13 +271,7 @@ public class DPTB2Utils implements ClientModInitializer {
 				// * [WPTB] 2 | 5,525 | 243,535 | Stargazer
 			}
 
-			if (this.isInDPTB2 != alreadyInDPTB2) {
-				this.refreshWptbStatus();
-			}
-//			if (this.isInDPTB2) {
-//				this.dptb2RecheckScheduled = true;
-//				this.currentMap = checkMap(client.player.getX(), client.player.getY(), client.player.getZ());
-//			}
+			this.refreshWptbStatus();
 		}
 	}
 
@@ -423,28 +418,34 @@ public class DPTB2Utils implements ClientModInitializer {
 		);
 	}
 
+	public boolean shouldConnect() {
+		return this.getBoolConfig("others.discordRamper") && (this.isInDPTB2 || this.getBoolConfig("others.connectAnywhere") && mc.player != null);
+	}
+
 	public void refreshWptbStatus() throws InterruptedException {
 		String host = this.getStringConfig("others.dptbotHost");
 		int port = this.getIntConfig("others.dptbotPort");
-		if (this.isInDPTB2 && this.getBoolConfig("others.discordRamper") && (this.websocketClient == null || !this.websocketClient.isOpen())) {
+		if (this.shouldConnect() && (this.websocketClient == null || !this.websocketClient.isOpen())) {
 			LOGGER.info("Attempting Websocket connection to wss://{}:{}", host, port);
 			this.websocketClient = new DiscordWebSocketClient(String.format("wss://%s:%s", host, port));
 			this.websocketClient.setSocketFactory(DiscordWebSocketClient.TRUSTED_CONTEXT.getSocketFactory());
 			this.websocketClient.connect();
-		} else {
+		} else if (!this.shouldConnect()) {
 			this.isRamper = false;
 			if (this.websocketClient != null && this.websocketClient.isOpen()) {
 				LOGGER.info("Closing Websocket connection to wss://{}:{}", host, port);
 				this.websocketClient.close();
 			}
+		} else {
+			this.reassessRamperStatus();
 		}
 	}
 
 	public void reassessRamperStatus() {
-		LOGGER.info("isInDPTB2: {}, consentRamper: {}", this.isInDPTB2, this.getBoolConfig("others.consentRamper"));
-		if (this.isInDPTB2 && this.getBoolConfig("others.discordRamper")) {
+		LOGGER.info("isInDPTB2: {}, consentRamper: {}, connectAnywhere: {}", this.isInDPTB2, this.getBoolConfig("others.consentRamper"), this.getBoolConfig("others.connectAnywhere"));
+		if (this.shouldConnect()) {
 			if (websocketClient != null && websocketClient.isOpen()) {
-				websocketClient.sendModMessage("reassessConsent", Map.of("name", mc.player != null ? mc.player.getGameProfile().getName() : "Unknown", "consent", this.getBoolConfig("others.consentRamper")));
+                websocketClient.sendModMessage("reassessConsent", Map.of("name", mc.player != null ? mc.player.getGameProfile().getName() : "Unknown", "consent", isInDPTB2 && this.getBoolConfig("others.consentRamper")));
 			}
 		} else {
 			this.isRamper = false;

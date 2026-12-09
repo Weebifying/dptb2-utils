@@ -21,14 +21,17 @@ public class MicroTimerManager {
     public static int trafficTimer = -1;
     public static int doorTimer = -1;
     public static int blessingTimer = -1;
+    public static int bankTimer = -1;
     public static String lastEvent = "N/A";
     public static String currentTraffic = "N/A";
     public static String currentDoor = "N/A";
+    public static String bankStatus = "N/A";
 
     public static final String eventPrefix = "Last event: ";
+    public static final String blessingPrefix = "Button Blessing: ";
     public static final String trafficPrefix = "Traffic light: ";
     public static final String doorPrefix = "Door: ";
-    public static final String blessingPrefix = "Button Blessing: ";
+    public static final String bankPrefix = "Bank: ";
     public static String[] EVENTS_LIST = {
             "§7§lMAYHEM",
             "§f§lDISABLED",
@@ -40,6 +43,10 @@ public class MicroTimerManager {
     public static String[] LIGHTS_LIST = {
             "§a§lGREEN",
             "§c§lRED"
+    };
+    public static String[] BANK_LIST = {
+            "§a§lOPEN",
+            "§c§lCLOSED"
     };
 
 
@@ -121,6 +128,24 @@ public class MicroTimerManager {
         return timeString;
     }
 
+    public static String bankTickToTime(int ticks) {
+        if (ticks < 0) {
+            return "N/A";
+        }
+
+        int seconds = ticks / 20;
+        int minutes = seconds / 60;
+        seconds %= 60;
+        int hours = minutes / 60;
+        minutes %= 60;
+
+        String timeString = hours > 0 ? String.format("%02d:%02d:%02d", hours, minutes, seconds) : String.format("%02d:%02d", minutes, seconds);
+
+        if (ticks <= 300) return "§6" + timeString;
+        if (ticks <= 600) return "§e" + timeString;
+        return timeString;
+    }
+
     public static void initialize() {
         ClientTickEvents.START_CLIENT_TICK.register((mc) -> {
             if (MicroTimerManager.eventTimer >= 0) {
@@ -140,6 +165,10 @@ public class MicroTimerManager {
 
             if (MicroTimerManager.blessingTimer >= 0) {
                 MicroTimerManager.blessingTimer -= 1;
+            }
+
+            if (MicroTimerManager.bankTimer > 0) {
+                MicroTimerManager.bankTimer -= 1;
             }
         });
 
@@ -166,8 +195,10 @@ public class MicroTimerManager {
             String trafficTime = MicroTimerManager.trafficTickToTime(MicroTimerManager.trafficTimer, !MicroTimerManager.currentTraffic.equals("§c§lRED"));
             String doorTime = MicroTimerManager.doorTickToTime(MicroTimerManager.doorTimer);
             String blessingTime = MicroTimerManager.blessingTickToTime(MicroTimerManager.blessingTimer);
+            String bankTime = MicroTimerManager.bankTickToTime(MicroTimerManager.bankTimer);
 
             boolean showTrafficDoor = mod.currentMap == 2;
+            boolean showBank = mod.currentMap == 1;
 
             List<Integer> lineWidths = new ArrayList<>();
             lineWidths.add(mc.font.width(String.format("%s%s§r (%s§r)", eventPrefix, lastEvent, eventTime)));
@@ -176,6 +207,8 @@ public class MicroTimerManager {
             if (showTrafficDoor) {
                 lineWidths.add(mc.font.width(String.format("%s%s§r (%s§r)", trafficPrefix, currentTraffic, trafficTime)));
                 lineWidths.add(mc.font.width(String.format("%s%s§r (%s§r)", doorPrefix, currentDoor, doorTime)));
+            } else if (showBank) {
+                lineWidths.add(mc.font.width(String.format("%s%s§r (%s§r)", bankPrefix, bankTime, bankStatus)));
             }
             int widgetWidth = Collections.max(lineWidths);
             int lineCount = 2 + (showTrafficDoor ? 2 : 0);

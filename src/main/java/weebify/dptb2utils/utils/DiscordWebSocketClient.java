@@ -175,7 +175,10 @@ public class DiscordWebSocketClient extends WebSocketClient {
                 "doorTimer", MicroTimerManager.doorTimer,
                 "lastEvent", MicroTimerManager.lastEvent,
                 "currentTraffic", MicroTimerManager.currentTraffic,
-                "currentDoor", MicroTimerManager.currentDoor
+                "currentDoor", MicroTimerManager.currentDoor,
+                "bankTimer", MicroTimerManager.bankTimer,
+                "bankStatus", MicroTimerManager.bankStatus,
+                "blessingTimer", MicroTimerManager.blessingTimer
         ));
     }
 
@@ -205,7 +208,7 @@ public class DiscordWebSocketClient extends WebSocketClient {
         Integer col = (Integer) data.get("color");
         Minecraft.getInstance().execute(() -> {
             if ("delegate".equalsIgnoreCase(type)) {
-                if (mod.getBoolConfig("others.consentRamper")) {
+                if (mod.getBoolConfig("others.consentRamper") && mod.isInDPTB2) {
                     MC.getToastManager().addToast(new NotificationToast("DPTBot", text, col != null ? col : 0xFFC8FFC8, SoundEvents.BAT_TAKEOFF));
                     mod.isRamper = true;
                     this.sendModMessage("confirm", Map.of("text", MC.player != null ? MC.player.getGameProfile().getName() : "Unknown"));
@@ -294,6 +297,10 @@ public class DiscordWebSocketClient extends WebSocketClient {
                 if (data.get("lastEvent") instanceof String s) MicroTimerManager.lastEvent = s;
                 if (data.get("currentTraffic") instanceof String s) MicroTimerManager.currentTraffic = s;
                 if (data.get("currentDoor") instanceof String s) MicroTimerManager.currentDoor = s;
+                if (data.get("bankTimer") instanceof Double d)  MicroTimerManager.bankTimer = d.intValue();
+                if (data.get("bankStatus") instanceof String s) MicroTimerManager.bankStatus = s;
+                if (data.get("blessingTimer") instanceof Double d)  MicroTimerManager.blessingTimer = d.intValue();
+
             } else if ("askGameVar".equalsIgnoreCase(type)) {
                 MC.getConnection().sendCommand("ᴡᴇᴇʙ◆⚅⚀βΓγ-ΔδενΞo-oΨ");
             }
@@ -302,21 +309,22 @@ public class DiscordWebSocketClient extends WebSocketClient {
 
     @Override
     public void onClose(int code, String reason, boolean remote) {
-        if (!mod.tryingToConnect) {
-            MC.getToastManager().addToast(new NotificationToast("DPTBot", String.format("Disconnected: %s (code:%s)", reason, code), CommonColors.LIGHTER_GRAY, SoundEvents.BAT_TAKEOFF));
-        }
         DPTB2Utils.LOGGER.error("WebSocket connection closed: {} (code:{}, remote:{})", reason, code, remote);
+        if (this != mod.websocketClient) return;
+        if (!mod.tryingToConnect) {
+            MC.execute(() -> MC.getToastManager().addToast(new NotificationToast("DPTBot", String.format("Disconnected: %s (code:%s)", reason, code), CommonColors.LIGHTER_GRAY, SoundEvents.BAT_TAKEOFF)));
+        }
         this.clientsList = new ArrayList<>();
         MC.execute(this::retryConnection);
     }
 
     @Override
     public void onError(Exception ex) {
+        ex.printStackTrace();
+        if (this != mod.websocketClient) return;
         if (!mod.tryingToConnect) {
             MC.execute(() -> MC.getToastManager().addToast(new NotificationToast("DPTBot", "Connecting to DPTBot failed!", CommonColors.RED, SoundEvents.BAT_TAKEOFF)));
         }
-        ex.printStackTrace();
-        MC.execute(this::retryConnection);
     }
 
 //    public void sendModMessage(String type, String message) {
@@ -338,7 +346,7 @@ public class DiscordWebSocketClient extends WebSocketClient {
     public void retryConnection() {
         mod.tryingToConnect = true;
         mod.scheduleTask( 1200, () -> {
-            if ((mod.websocketClient == null || mod.websocketClient.isClosed()) & mod.getBoolConfig("others.discordRamper") && mod.tryingToConnect && mod.isInDPTB2) {
+            if ((mod.websocketClient == null || mod.websocketClient.isClosed()) && mod.tryingToConnect && mod.shouldConnect()) {
                 String host = mod.getStringConfig("others.dptbotHost");
                 int port = mod.getIntConfig("others.dptbotPort");
 
