@@ -107,6 +107,7 @@ public class ModConfigs {
         createNewConfig("others.discBlocks", "[]", List.class);
         createNewConfig("others.wptbBlocks", "[]", List.class);
         createNewConfig("others.broadcastSounds", "true", Boolean.class);
+        createNewConfig("others.connectAnywhere", "false", Boolean.class);
 
         createNewConfig("buttonTimer.enabled", "false", Boolean.class);
         createNewConfig("buttonTimer.textShadow", "false", Boolean.class);
