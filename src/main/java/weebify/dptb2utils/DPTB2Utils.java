@@ -218,6 +218,7 @@ public class DPTB2Utils implements ClientModInitializer {
 
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			this.buttonTimerReset();
+			MicroTimerManager.reset();
 			this.isInDPTB2 = false;
 			this.isRamper = false;
 			if (websocketClient != null && websocketClient.isOpen()) {
@@ -238,10 +239,12 @@ public class DPTB2Utils implements ClientModInitializer {
 	public void dptb2Check(Minecraft client) throws InterruptedException {
 		ServerData serverEntry = client.getCurrentServer();
 		if (serverEntry == null) {
+			if (this.isInDPTB2) MicroTimerManager.reset();
 			this.isInDPTB2 = false;
 			return;
 		}
 		if (!serverEntry.ip.toLowerCase().contains("hypixel.net")) {
+			if (this.isInDPTB2) MicroTimerManager.reset();
 			this.isInDPTB2 = false;
 			return;
 		}
@@ -274,6 +277,10 @@ public class DPTB2Utils implements ClientModInitializer {
 //			this.isInDPTB2 = title.contains("housing") && scoreboardContent.contains("don't press the button 2");
 			boolean alreadyInDPTB2 = this.isInDPTB2;
 			this.isInDPTB2 = scoreboardContent.contains("don't press the button 2") && scoreboardContent.contains("cyborg023");
+
+			if (!this.isInDPTB2 && alreadyInDPTB2) {
+				MicroTimerManager.reset(); // can't see DPTB2 events from here, so don't keep (or later send) them
+			}
 
 			if (this.isInDPTB2 && !alreadyInDPTB2) {
 				client.getToastManager().addToast(new NotificationToast("DPTB2 Utils", "You are in Don't Press The Button 2!", 0xD2FFC8, SoundEvents.PLAYER_LEVELUP));

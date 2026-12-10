@@ -27,6 +27,18 @@ public class MicroTimerManager {
     public static String currentDoor = "N/A";
     public static String bankStatus = "N/A";
 
+    public static void reset() {
+        eventTimer = -1;
+        trafficTimer = -1;
+        doorTimer = -1;
+        blessingTimer = -1;
+        bankTimer = -1;
+        lastEvent = "N/A";
+        currentTraffic = "N/A";
+        currentDoor = "N/A";
+        bankStatus = "N/A";
+    }
+
     public static final String eventPrefix = "Last event: ";
     public static final String blessingPrefix = "Button Blessing: ";
     public static final String trafficPrefix = "Traffic light: ";

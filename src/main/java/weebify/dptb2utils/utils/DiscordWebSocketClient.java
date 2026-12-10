@@ -99,7 +99,11 @@ public class DiscordWebSocketClient extends WebSocketClient {
     }
 
     private void handleChallenge(String serverId) {
-        if (MC.player == null || serverId == null) return;
+        if (MC.player == null || serverId == null) {
+            // can't answer the challenge, and the server won't accept anything else: drop the socket so the retry runs
+            this.giveUpOnChallenge(null);
+            return;
+        }
         this.currentServerId = serverId;
 
         String trustedKey = TRUSTED_KEY.get(serverKey());
@@ -130,12 +134,25 @@ public class DiscordWebSocketClient extends WebSocketClient {
                         sendGreet(serverId);
                     } else {
                         DPTB2Utils.LOGGER.error("Mojang joinServer call rejected with status {}", response.statusCode());
+                        this.giveUpOnChallenge("Mojang rejected the session check (" + response.statusCode() + ")");
                     }
                 })
                 .exceptionally(ex -> {
                     DPTB2Utils.LOGGER.error("Mojang joinServer call failed", ex);
+                    this.giveUpOnChallenge("Couldn't reach Mojang for the session check");
                     return null;
                 });
+    }
+
+    // Without a completed challenge the server never treats this socket as a client, so sitting on it
+    // looks "Connected!" while nothing works. Close it instead and let the normal 60s retry try again.
+    private void giveUpOnChallenge(String reason) {
+        if (this != mod.websocketClient) return;
+        if (reason != null) {
+            MC.execute(() -> MC.getToastManager().addToast(new NotificationToast("DPTBot", reason + ", retrying in 60s.", CommonColors.RED, SoundEvents.BAT_TAKEOFF)));
+        }
+        mod.tryingToConnect = true; // we already explained it; skip the generic "Disconnected" toast
+        this.close();
     }
 
     private void sendGreet(String serverId) {
@@ -242,7 +259,7 @@ public class DiscordWebSocketClient extends WebSocketClient {
                 } else {
                     sb.append("???").append("§8]§r ").append(name);
                 }
-                sb.append(": ").append(text);
+                sb.append(": ");
 
                 if (timer > 0) {
                     currentPitch += PITCH_STEP;
@@ -258,7 +275,8 @@ public class DiscordWebSocketClient extends WebSocketClient {
                 }
 
                 if (MC.player != null && mod.getBoolConfig("others.broadcastChat")) {
-                    MC.player.sendSystemMessage(Component.literal(sb.toString()));
+                    // prefix stays one literal so the §x/§y/§z codes still apply
+                    MC.player.sendSystemMessage(Component.literal(sb.toString()).append(ChatLinks.linkify(text)));
                     if (!mod.getBoolConfig("others.broadcastToast") && mod.getBoolConfig("others.broadcastSounds")) {
                         MC.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), currentPitch, 1));
                     }

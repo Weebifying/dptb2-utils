@@ -175,12 +175,12 @@ public class ChatComponentMixin {
                 if (x >= 61.5 && x <= 66.5 && y >= 13 && y <= 25 && z >= 81 && z <= 86.5) {
                     MicroTimerManager.currentDoor = "§a§lDoor 1";
                     if (mod.websocketClient != null) {
-                        mod.websocketClient.sendModMessage("microEvents", Map.of("currentDoor", MicroTimerManager.currentDoor));
+                        mod.websocketClient.sendModMessage("microEvents", Map.of("currentDoor", MicroTimerManager.currentDoor, "doorTimer", MicroTimerManager.doorTimer, "live", true));
                     }
                 } else if (x >= 56.5 && x <= 61.5 && y >= 13 && y <= 25 && z >= 81 && z <= 86.5) {
                     MicroTimerManager.currentDoor = "§a§lDoor 2";
                     if (mod.websocketClient != null) {
-                        mod.websocketClient.sendModMessage("microEvents", Map.of("currentDoor", MicroTimerManager.currentDoor));
+                        mod.websocketClient.sendModMessage("microEvents", Map.of("currentDoor", MicroTimerManager.currentDoor, "doorTimer", MicroTimerManager.doorTimer, "live", true));
                     }
                 } else {
                     MicroTimerManager.currentDoor = "N/A";
@@ -195,12 +195,12 @@ public class ChatComponentMixin {
                 if (x >= 61.5 && x <= 66.5 && y >= 13 && y <= 25 && z >= 81 && z <= 86.5) {
                     MicroTimerManager.currentDoor = "§a§lDoor 2";
                     if (mod.websocketClient != null) {
-                        mod.websocketClient.sendModMessage("microEvents", Map.of("currentDoor", MicroTimerManager.currentDoor));
+                        mod.websocketClient.sendModMessage("microEvents", Map.of("currentDoor", MicroTimerManager.currentDoor, "doorTimer", MicroTimerManager.doorTimer, "live", true));
                     }
                 } else if (x >= 56.5 && x <= 61.5 && y >= 13 && y <= 25 && z >= 81 && z <= 86.5) {
                     MicroTimerManager.currentDoor = "§a§lDoor 1";
                     if (mod.websocketClient != null) {
-                        mod.websocketClient.sendModMessage("microEvents", Map.of("currentDoor", MicroTimerManager.currentDoor));
+                        mod.websocketClient.sendModMessage("microEvents", Map.of("currentDoor", MicroTimerManager.currentDoor, "doorTimer", MicroTimerManager.doorTimer, "live", true));
                     }
                 } else {
                     MicroTimerManager.currentDoor = "N/A";
