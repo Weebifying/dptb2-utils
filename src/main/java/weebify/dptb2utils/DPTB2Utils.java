@@ -25,6 +25,8 @@ import net.minecraft.world.scores.*;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import weebify.dptb2utils.gui.screen.DPTBotConfigScreen;
 import weebify.dptb2utils.gui.widget.NotificationToast;
 import weebify.dptb2utils.gui.screen.ModMenuScreen;
 import weebify.dptb2utils.utils.*;
@@ -39,7 +41,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 public class DPTB2Utils implements ClientModInitializer {	
 	public static final String MOD_ID = "dptb2-utils";
-	public static final String VERSION = "1.2.3";
+	public static final String VERSION = "1.2.4";
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
 	public ModConfigs config;
@@ -170,6 +172,13 @@ public class DPTB2Utils implements ClientModInitializer {
 					this.setStringConfig("others.dptbotHost", split[0].strip());
 					this.setIntConfig("others.dptbotPort", Integer.parseInt(split[1].strip()));
 					LOGGER.info("Fetched DPTBot IP: {}:{}", this.getStringConfig("others.dptbotHost"), this.getIntConfig("others.dptbotPort"));
+
+					mc.execute(() -> {
+						if (mc.screen instanceof DPTBotConfigScreen screen) {
+							screen.hostInput.setValue(split[0].strip());
+							screen.portInput.setValue(split[1].strip());
+                        }
+					});
 				} else {
 					LOGGER.error("Failed to fetch DPTBot IP! Invalid format: {}", address);
 				}
@@ -209,6 +218,7 @@ public class DPTB2Utils implements ClientModInitializer {
 
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			this.buttonTimerReset();
+			MicroTimerManager.reset();
 			this.isInDPTB2 = false;
 			this.isRamper = false;
 			if (websocketClient != null && websocketClient.isOpen()) {
@@ -229,10 +239,12 @@ public class DPTB2Utils implements ClientModInitializer {
 	public void dptb2Check(Minecraft client) throws InterruptedException {
 		ServerData serverEntry = client.getCurrentServer();
 		if (serverEntry == null) {
+			if (this.isInDPTB2) MicroTimerManager.reset();
 			this.isInDPTB2 = false;
 			return;
 		}
 		if (!serverEntry.ip.toLowerCase().contains("hypixel.net")) {
+			if (this.isInDPTB2) MicroTimerManager.reset();
 			this.isInDPTB2 = false;
 			return;
 		}
@@ -261,11 +273,14 @@ public class DPTB2Utils implements ClientModInitializer {
 			}
 
 			String scoreboardContent = s.toString().toLowerCase().replaceAll("§\\w", "");
-			LOGGER.info("scoreboardContent: {}", scoreboardContent);
 
 //			this.isInDPTB2 = title.contains("housing") && scoreboardContent.contains("don't press the button 2");
 			boolean alreadyInDPTB2 = this.isInDPTB2;
 			this.isInDPTB2 = scoreboardContent.contains("don't press the button 2") && scoreboardContent.contains("cyborg023");
+
+			if (!this.isInDPTB2 && alreadyInDPTB2) {
+				MicroTimerManager.reset(); // can't see DPTB2 events from here, so don't keep (or later send) them
+			}
 
 			if (this.isInDPTB2 && !alreadyInDPTB2) {
 				client.getToastManager().addToast(new NotificationToast("DPTB2 Utils", "You are in Don't Press The Button 2!", 0xD2FFC8, SoundEvents.PLAYER_LEVELUP));
@@ -340,10 +355,19 @@ public class DPTB2Utils implements ClientModInitializer {
 	private void commandModMenu(CommandDispatcher<FabricClientCommandSource> dispatcher, CommandBuildContext buildContext) {
 		LiteralCommandNode<FabricClientCommandSource> c = dispatcher.register(
 				ClientCommandManager.literal("dptb2")
-						.executes(graphics -> {
+						.executes(ctx -> {
 							this.displayScreen = true; // necessary to open the config screen 1 tick late, stupid shit idk why
 							return 1;
 						})
+						.then(ClientCommandManager.literal("clients")
+								.executes(ctx -> {
+									if (this.websocketClient != null && this.websocketClient.isOpen()) {
+										this.websocketClient.sendModMessage("askClients", Map.of());
+									} else if ( (mc.player != null)) {
+										mc.player.displayClientMessage(Component.nullToEmpty("§cNot connected to DPTBot!"), false);
+									}
+									return 1;
+								}))
 		);
 	}
 
@@ -447,7 +471,7 @@ public class DPTB2Utils implements ClientModInitializer {
 		LOGGER.info("isInDPTB2: {}, consentRamper: {}, connectAnywhere: {}", this.isInDPTB2, this.getBoolConfig("others.consentRamper"), this.getBoolConfig("others.connectAnywhere"));
 		if (this.shouldConnect()) {
 			if (websocketClient != null && websocketClient.isOpen()) {
-                websocketClient.sendModMessage("reassessConsent", Map.of("name", mc.player != null ? mc.player.getGameProfile().getName() : "Unknown", "consent", isInDPTB2 && this.getBoolConfig("others.consentRamper")));
+				websocketClient.sendModMessage("reassessConsent", Map.of("name", mc.player != null ? mc.player.getGameProfile().getName() : "Unknown", "consent", isInDPTB2 && this.getBoolConfig("others.consentRamper"), "isInDPTB2", this.isInDPTB2));
 			}
 		} else {
 			this.isRamper = false;
