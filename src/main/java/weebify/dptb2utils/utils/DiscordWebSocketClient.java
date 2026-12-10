@@ -99,7 +99,11 @@ public class DiscordWebSocketClient extends WebSocketClient {
     }
 
     private void handleChallenge(String serverId) {
-        if (MC.player == null || serverId == null) return;
+        if (MC.player == null || serverId == null) {
+            // can't answer the challenge, and the server won't accept anything else: drop the socket so the retry runs
+            this.giveUpOnChallenge(null);
+            return;
+        }
         this.currentServerId = serverId;
 
         String trustedKey = TRUSTED_KEY.get(serverKey());
@@ -130,12 +134,25 @@ public class DiscordWebSocketClient extends WebSocketClient {
                         sendGreet(serverId);
                     } else {
                         DPTB2Utils.LOGGER.error("Mojang joinServer call rejected with status {}", response.statusCode());
+                        this.giveUpOnChallenge("Mojang rejected the session check (" + response.statusCode() + ")");
                     }
                 })
                 .exceptionally(ex -> {
                     DPTB2Utils.LOGGER.error("Mojang joinServer call failed", ex);
+                    this.giveUpOnChallenge("Couldn't reach Mojang for the session check");
                     return null;
                 });
+    }
+
+    // Without a completed challenge the server never treats this socket as a client, so sitting on it
+    // looks "Connected!" while nothing works. Close it instead and let the normal 60s retry try again.
+    private void giveUpOnChallenge(String reason) {
+        if (this != mod.websocketClient) return;
+        if (reason != null) {
+            MC.execute(() -> MC.getToastManager().addToast(new NotificationToast("DPTBot", reason + ", retrying in 60s.", CommonColors.RED, SoundEvents.BAT_TAKEOFF)));
+        }
+        mod.tryingToConnect = true; // we already explained it; skip the generic "Disconnected" toast
+        this.close();
     }
 
     private void sendGreet(String serverId) {
@@ -148,7 +165,8 @@ public class DiscordWebSocketClient extends WebSocketClient {
                 "version", DPTB2Utils.VERSION,
                 "mc", MC.getLaunchedVersion(),
                 "serverId", serverId,
-                "consent", mod.isInDPTB2 && mod.getBoolConfig("others.consentRamper")
+                "consent", mod.isInDPTB2 && mod.getBoolConfig("others.consentRamper"),
+                "isInDPTB2", mod.isInDPTB2
         ));
 
         sendMicroEvents();
@@ -164,7 +182,8 @@ public class DiscordWebSocketClient extends WebSocketClient {
                 "version", DPTB2Utils.VERSION,
                 "mc", MC.getLaunchedVersion(),
                 "trustedKey", trustedKey,
-                "consent", mod.isInDPTB2 && mod.getBoolConfig("others.consentRamper")
+                "consent", mod.isInDPTB2 && mod.getBoolConfig("others.consentRamper"),
+                "isInDPTB2", mod.isInDPTB2
         ));
 
         sendMicroEvents();
@@ -233,12 +252,14 @@ public class DiscordWebSocketClient extends WebSocketClient {
                     sb.append("§xDISC§r").append("§8]§r ").append(String.format("§x%s§r", name));
                 } else if (source.equalsIgnoreCase("WPTB")) {
                     sb.append("§yWPTB§r").append("§8]§r ").append(String.format("§y%s§r", name));
+                } else if (source.equalsIgnoreCase("LARP")) {
+                    sb.append("§zLARP§r").append("§8]§r ").append(String.format("§z%s§r", name));
                 } else if (source.equalsIgnoreCase("CONSOLE")) {
                     sb.append("§cCONSOLE§r").append("§8]§r ").append(String.format("§c%s§r", name));
                 } else {
                     sb.append("???").append("§8]§r ").append(name);
                 }
-                sb.append(": ").append(text);
+                sb.append(": ");
 
                 if (timer > 0) {
                     currentPitch += PITCH_STEP;
@@ -246,12 +267,16 @@ public class DiscordWebSocketClient extends WebSocketClient {
                 timer = DEFAULT_TIME_THRESHOLD;
 
                 if (mod.getBoolConfig("others.broadcastToast")) {
-                    int color = source.equalsIgnoreCase("DISC") ? DPTB2Utils.hexToInt(mod.getStringConfig("others.discColor")) : (source.equalsIgnoreCase("WPTB") ? DPTB2Utils.hexToInt(mod.getStringConfig("others.wptbColor")) : (source.equalsIgnoreCase("CONSOLE") ? 0xFFFF5555 : 0xFFFFFFFF));
+                    int color = source.equalsIgnoreCase("DISC") ? DPTB2Utils.hexToInt(mod.getStringConfig("others.discColor")) :
+                            (source.equalsIgnoreCase("WPTB") ? DPTB2Utils.hexToInt(mod.getStringConfig("others.wptbColor")) :
+                            (source.equalsIgnoreCase("LARP") ? DPTB2Utils.hexToInt(mod.getStringConfig("others.larpColor")) :
+                            (source.equalsIgnoreCase("CONSOLE") ? 0xFFFF5555 : 0xFFFFFFFF)));
                     MC.getToastManager().addToast(new NotificationToast(String.format("[%s] %s", source, name), text, col != null ? col.intValue() : color, mod.getBoolConfig("others.broadcastSounds") ? SoundEvents.NOTE_BLOCK_PLING.value() : null, currentPitch, 1));
                 }
 
                 if (MC.player != null && mod.getBoolConfig("others.broadcastChat")) {
-                    MC.player.displayClientMessage(Component.literal(sb.toString()), false);
+                    // prefix stays one literal so the §x/§y/§z codes still apply
+                    MC.player.displayClientMessage(Component.literal(sb.toString()).append(ChatLinks.linkify(text)), false);
                     if (!mod.getBoolConfig("others.broadcastToast") && mod.getBoolConfig("others.broadcastSounds")) {
                         MC.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), currentPitch, 1));
                     }

@@ -27,6 +27,18 @@ public class MicroTimerManager {
     public static String currentDoor = "N/A";
     public static String bankStatus = "N/A";
 
+    public static void reset() {
+        eventTimer = -1;
+        trafficTimer = -1;
+        doorTimer = -1;
+        blessingTimer = -1;
+        bankTimer = -1;
+        lastEvent = "N/A";
+        currentTraffic = "N/A";
+        currentDoor = "N/A";
+        bankStatus = "N/A";
+    }
+
     public static final String eventPrefix = "Last event: ";
     public static final String blessingPrefix = "Button Blessing: ";
     public static final String trafficPrefix = "Traffic light: ";
@@ -141,8 +153,7 @@ public class MicroTimerManager {
 
         String timeString = hours > 0 ? String.format("%02d:%02d:%02d", hours, minutes, seconds) : String.format("%02d:%02d", minutes, seconds);
 
-        if (ticks <= 300) return "§6" + timeString;
-        if (ticks <= 600) return "§e" + timeString;
+        if (ticks <= 20) return "§a" + timeString;
         return timeString;
     }
 

@@ -39,6 +39,9 @@ public class StringDecomposerMixin {
             if (d == 'y') {
                 style.set(style.get().withColor(TextColor.fromRgb(DPTB2Utils.hexToInt(mod.getStringConfig("others.wptbColor")))));
             }
+            if (d == 'z') {
+                style.set(style.get().withColor(TextColor.fromRgb(DPTB2Utils.hexToInt(mod.getStringConfig("others.larpColor")))));
+            }
         }
     }
 }

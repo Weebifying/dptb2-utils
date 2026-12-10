@@ -104,6 +104,7 @@ public class ModConfigs {
         createNewConfig("others.incognito", "false", Boolean.class);
         createNewConfig("others.discColor", "5555FF", String.class);
         createNewConfig("others.wptbColor", "D2FFC8", String.class);
+        createNewConfig("others.larpColor", "F5C8FF", String.class);
         createNewConfig("others.discBlocks", "[]", List.class);
         createNewConfig("others.wptbBlocks", "[]", List.class);
         createNewConfig("others.broadcastSounds", "true", Boolean.class);
