@@ -1,5 +1,7 @@
 package weebify.dptb2utils.gui.widget;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -135,7 +137,7 @@ public class DraggableItemCooldown extends AbstractWidget {
         double mouseY = click.y();
         int button = click.button();
 
-        if (this.isMouseOver(mouseX, mouseY) && button == 0) {
+        if (this.isMouseOver(mouseX, mouseY) && button == InputConstants.MOUSE_BUTTON_LEFT) {
             dragging = true;
             dragOffsetX = (int)(mouseX - this.getX());
             dragOffsetY = (int)(mouseY - this.getY());
@@ -148,7 +150,7 @@ public class DraggableItemCooldown extends AbstractWidget {
     public boolean mouseReleased(MouseButtonEvent click) {
         int button = click.button();
 
-        if (dragging && button == 0) {
+        if (dragging && button == InputConstants.MOUSE_BUTTON_LEFT) {
             dragging = false;
             return true;
         }

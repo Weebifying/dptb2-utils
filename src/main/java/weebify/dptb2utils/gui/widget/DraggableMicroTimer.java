@@ -1,5 +1,7 @@
 package weebify.dptb2utils.gui.widget;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -106,7 +108,7 @@ public class DraggableMicroTimer extends AbstractWidget {
         double mouseY = click.y();
         int button = click.button();
 
-        if (this.isMouseOver(mouseX, mouseY) && button == 0) {
+        if (this.isMouseOver(mouseX, mouseY) && button == InputConstants.MOUSE_BUTTON_LEFT) {
             dragging = true;
             dragOffsetX = (int)(mouseX - this.getX());
             dragOffsetY = (int)(mouseY - this.getY());
@@ -118,7 +120,7 @@ public class DraggableMicroTimer extends AbstractWidget {
     @Override
     public boolean mouseReleased(MouseButtonEvent click) {
         int button = click.button();
-        if (dragging && button == 0) {
+        if (dragging && button == InputConstants.MOUSE_BUTTON_LEFT) {
             dragging = false;
             return true;
         }
