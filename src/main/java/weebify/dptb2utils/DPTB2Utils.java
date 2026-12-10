@@ -174,7 +174,7 @@ public class DPTB2Utils implements ClientModInitializer {
 					LOGGER.info("Fetched DPTBot IP: {}:{}", this.getStringConfig("others.dptbotHost"), this.getIntConfig("others.dptbotPort"));
 
 					mc.execute(() -> {
-						if (mc.screen instanceof DPTBotConfigScreen screen) {
+						if (mc.gui.screen() instanceof DPTBotConfigScreen screen) {
 							screen.hostInput.setValue(split[0].strip());
 							screen.portInput.setValue(split[1].strip());
                         }
