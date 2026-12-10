@@ -30,6 +30,7 @@ public class DPTBotConfigScreen extends Screen {
     private boolean showError = false;
     private MultiLineEditBox discColorInput;
     private MultiLineEditBox wptbColorInput;
+    private MultiLineEditBox larpColorInput;
 
     public DPTBotConfigScreen(Screen parent, DPTB2Utils mod) {
         super(Component.literal("DPTBot Settings"));
@@ -85,9 +86,13 @@ public class DPTBotConfigScreen extends Screen {
         this.wptbColorInput.setValue(mod.getStringConfig("others.wptbColor"));
         this.addRenderableWidget(this.wptbColorInput);
 
+        this.larpColorInput = MultiLineEditBox.builder().setX(this.width / 2 - 80 - 75).setY(200).setPlaceholder(Component.nullToEmpty("[LARP] Color")).build(this.font, 150, 20, Component.nullToEmpty(mod.getStringConfig("others.larpColor")));
+        this.larpColorInput.setValue(mod.getStringConfig("others.larpColor"));
+        this.addRenderableWidget(this.larpColorInput);
+
         this.addRenderableWidget(Button.builder(Component.nullToEmpty(String.format("Broadcast Sounds: %s", mod.getBoolConfig("others.broadcastSounds") ? "ON" : "OFF")), (btn) -> {
             btn.setMessage(Component.nullToEmpty(String.format("Broadcast Sounds: %s", mod.toggleBoolConfig("others.broadcastSounds") ? "ON" : "OFF")));
-        }).bounds(this.width/2 - 80 - 75, 200, 150, 20).build());
+        }).bounds(this.width/2 - 80 - 75, 225, 150, 20).build());
 
         this.addRenderableWidget(Button.builder(Component.nullToEmpty(String.format("Connect From Anywhere: %s", mod.getBoolConfig("others.connectAnywhere") ? "ON" : "OFF")), (btn) -> {
             btn.setMessage(Component.nullToEmpty(String.format("Connect From Anywhere: %s", mod.toggleBoolConfig("others.connectAnywhere") ? "ON" : "OFF")));
@@ -97,15 +102,15 @@ public class DPTBotConfigScreen extends Screen {
                 throw new RuntimeException(e);
             }
             mod.reassessRamperStatus();
-        }).bounds(this.width/2 + 80 - 75, 200, 150, 20).build());
+        }).bounds(this.width/2 + 80 - 75, 225, 150, 20).build());
 
-        this.hostInput = MultiLineEditBox.builder().setX(this.width / 2 - 80 - 75).setY(225).setPlaceholder(Component.nullToEmpty("Websocket Host")).build(this.font, 150, 20, Component.nullToEmpty(mod.getStringConfig("others.dptbotHost")));
+        this.hostInput = MultiLineEditBox.builder().setX(this.width / 2 - 80 - 75).setY(250).setPlaceholder(Component.nullToEmpty("Websocket Host")).build(this.font, 150, 20, Component.nullToEmpty(mod.getStringConfig("others.dptbotHost")));
         this.hostInput.setValue(mod.getStringConfig("others.dptbotHost"));
         this.hostInput.visible = false;
         this.hostInput.active = true;
         this.addRenderableWidget(this.hostInput);
 
-        this.portInput = MultiLineEditBox.builder().setX(this.width / 2 + 80 - 75).setY(225).setPlaceholder(Component.nullToEmpty("Websocket Port")).build(this.font, 150, 20, Component.nullToEmpty(Integer.toString(mod.getIntConfig("others.dptbotPort"))));
+        this.portInput = MultiLineEditBox.builder().setX(this.width / 2 + 80 - 75).setY(250).setPlaceholder(Component.nullToEmpty("Websocket Port")).build(this.font, 150, 20, Component.nullToEmpty(Integer.toString(mod.getIntConfig("others.dptbotPort"))));
         this.portInput.setValue(Integer.toString(mod.getIntConfig("others.dptbotPort")));
         this.portInput.visible = false;
         this.portInput.active = true;
@@ -213,6 +218,7 @@ public class DPTBotConfigScreen extends Screen {
 
         graphics.text(this.font, Component.nullToEmpty("§8[§xDISC§8] §xWeebify§f: Example Discord broadcast!"), this.width/2 + 5, 154, DPTB2Utils.hexToInt(this.discColorInput.getValue()));
         graphics.text(this.font, Component.nullToEmpty("§8[§yWPTB§8] §yWeebify§f: Example WPTB client broadcast!"), this.width/2 + 5, 179, DPTB2Utils.hexToInt(this.wptbColorInput.getValue()));
+        graphics.text(this.font, Component.nullToEmpty("§8[§zLARP§8] §zWeebify§f: Example outside client broadcast!"), this.width/2 + 5, 204, DPTB2Utils.hexToInt(this.larpColorInput.getValue()));
 
         if (this.showError) {
             graphics.centeredText(this.font, Component.nullToEmpty("Error loading custom indicator image:" + ExternalIndicatorManager.errorMessage), this.width/2, this.height - 70, CommonColors.RED);
@@ -234,6 +240,9 @@ public class DPTBotConfigScreen extends Screen {
         }
         if (DPTB2Utils.hexToInt(this.wptbColorInput.getValue()) != 0) {
             mod.setStringConfig("others.wptbColor", this.wptbColorInput.getValue());
+        }
+        if (DPTB2Utils.hexToInt(this.larpColorInput.getValue()) != 0) {
+            mod.setStringConfig("others.larpColor", this.larpColorInput.getValue());
         }
     }
 }

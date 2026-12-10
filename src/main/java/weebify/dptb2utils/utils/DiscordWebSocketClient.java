@@ -148,7 +148,8 @@ public class DiscordWebSocketClient extends WebSocketClient {
                 "version", DPTB2Utils.VERSION,
                 "mc", MC.getLaunchedVersion(),
                 "serverId", serverId,
-                "consent", mod.isInDPTB2 && mod.getBoolConfig("others.consentRamper")
+                "consent", mod.isInDPTB2 && mod.getBoolConfig("others.consentRamper"),
+                "isInDPTB2", mod.isInDPTB2
         ));
 
         sendMicroEvents();
@@ -164,7 +165,8 @@ public class DiscordWebSocketClient extends WebSocketClient {
                 "version", DPTB2Utils.VERSION,
                 "mc", MC.getLaunchedVersion(),
                 "trustedKey", trustedKey,
-                "consent", mod.isInDPTB2 && mod.getBoolConfig("others.consentRamper")
+                "consent", mod.isInDPTB2 && mod.getBoolConfig("others.consentRamper"),
+                "isInDPTB2", mod.isInDPTB2
         ));
 
         sendMicroEvents();
@@ -233,6 +235,8 @@ public class DiscordWebSocketClient extends WebSocketClient {
                     sb.append("§xDISC§r").append("§8]§r ").append(String.format("§x%s§r", name));
                 } else if (source.equalsIgnoreCase("WPTB")) {
                     sb.append("§yWPTB§r").append("§8]§r ").append(String.format("§y%s§r", name));
+                } else if (source.equalsIgnoreCase("LARP")) {
+                    sb.append("§zLARP§r").append("§8]§r ").append(String.format("§z%s§r", name));
                 } else if (source.equalsIgnoreCase("CONSOLE")) {
                     sb.append("§cCONSOLE§r").append("§8]§r ").append(String.format("§c%s§r", name));
                 } else {
@@ -246,7 +250,10 @@ public class DiscordWebSocketClient extends WebSocketClient {
                 timer = DEFAULT_TIME_THRESHOLD;
 
                 if (mod.getBoolConfig("others.broadcastToast")) {
-                    int color = source.equalsIgnoreCase("DISC") ? DPTB2Utils.hexToInt(mod.getStringConfig("others.discColor")) : (source.equalsIgnoreCase("WPTB") ? DPTB2Utils.hexToInt(mod.getStringConfig("others.wptbColor")) : (source.equalsIgnoreCase("CONSOLE") ? 0xFFFF5555 : 0xFFFFFFFF));
+                    int color = source.equalsIgnoreCase("DISC") ? DPTB2Utils.hexToInt(mod.getStringConfig("others.discColor")) :
+                            (source.equalsIgnoreCase("WPTB") ? DPTB2Utils.hexToInt(mod.getStringConfig("others.wptbColor")) :
+                            (source.equalsIgnoreCase("LARP") ? DPTB2Utils.hexToInt(mod.getStringConfig("others.larpColor")) :
+                            (source.equalsIgnoreCase("CONSOLE") ? 0xFFFF5555 : 0xFFFFFFFF)));
                     MC.getToastManager().addToast(new NotificationToast(String.format("[%s] %s", source, name), text, col != null ? col.intValue() : color, mod.getBoolConfig("others.broadcastSounds") ? SoundEvents.NOTE_BLOCK_PLING.value() : null, currentPitch, 1));
                 }
 

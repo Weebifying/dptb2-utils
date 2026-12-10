@@ -261,7 +261,6 @@ public class DPTB2Utils implements ClientModInitializer {
 			}
 
 			String scoreboardContent = s.toString().toLowerCase().replaceAll("§\\w", "");
-			LOGGER.info("scoreboardContent: {}", scoreboardContent);
 
 //			this.isInDPTB2 = title.contains("housing") && scoreboardContent.contains("don't press the button 2");
 			boolean alreadyInDPTB2 = this.isInDPTB2;
@@ -447,7 +446,7 @@ public class DPTB2Utils implements ClientModInitializer {
 		LOGGER.info("isInDPTB2: {}, consentRamper: {}, connectAnywhere: {}", this.isInDPTB2, this.getBoolConfig("others.consentRamper"), this.getBoolConfig("others.connectAnywhere"));
 		if (this.shouldConnect()) {
 			if (websocketClient != null && websocketClient.isOpen()) {
-				websocketClient.sendModMessage("reassessConsent", Map.of("name", mc.player != null ? mc.player.getGameProfile().name() : "Unknown", "consent", isInDPTB2 && this.getBoolConfig("others.consentRamper")));
+				websocketClient.sendModMessage("reassessConsent", Map.of("name", mc.player != null ? mc.player.getGameProfile().name() : "Unknown", "consent", isInDPTB2 && this.getBoolConfig("others.consentRamper"), "isInDPTB2", this.isInDPTB2));
 			}
 		} else {
 			this.isRamper = false;

@@ -28,7 +28,7 @@ import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-@Mixin(ChatComponent.class)
+@Mixin(value = ChatComponent.class, priority = Integer.MIN_VALUE)
 public class ChatComponentMixin {
     @Unique
     private static final Random rand = new Random();
