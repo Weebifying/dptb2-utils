@@ -25,6 +25,8 @@ import net.minecraft.world.scores.*;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import weebify.dptb2utils.gui.screen.DPTBotConfigScreen;
 import weebify.dptb2utils.gui.widget.NotificationToast;
 import weebify.dptb2utils.gui.screen.ModMenuScreen;
 import weebify.dptb2utils.utils.*;
@@ -170,6 +172,13 @@ public class DPTB2Utils implements ClientModInitializer {
 					this.setStringConfig("others.dptbotHost", split[0].strip());
 					this.setIntConfig("others.dptbotPort", Integer.parseInt(split[1].strip()));
 					LOGGER.info("Fetched DPTBot IP: {}:{}", this.getStringConfig("others.dptbotHost"), this.getIntConfig("others.dptbotPort"));
+
+					mc.execute(() -> {
+						if (mc.screen instanceof DPTBotConfigScreen screen) {
+							screen.hostInput.setValue(split[0].strip());
+							screen.portInput.setValue(split[1].strip());
+                        }
+					});
 				} else {
 					LOGGER.error("Failed to fetch DPTBot IP! Invalid format: {}", address);
 				}
@@ -339,10 +348,19 @@ public class DPTB2Utils implements ClientModInitializer {
 	private void commandModMenu(CommandDispatcher<FabricClientCommandSource> dispatcher, CommandBuildContext buildContext) {
 		LiteralCommandNode<FabricClientCommandSource> c = dispatcher.register(
 				ClientCommands.literal("dptb2")
-						.executes(graphics -> {
+						.executes(ctx -> {
 							this.displayScreen = true; // necessary to open the config screen 1 tick late, stupid shit idk why
 							return 1;
 						})
+						.then(ClientCommands.literal("clients")
+								.executes(ctx -> {
+									if (this.websocketClient != null && this.websocketClient.isOpen()) {
+										this.websocketClient.sendModMessage("askClients", Map.of());
+									} else if ( (mc.player != null)) {
+										mc.player.sendSystemMessage(Component.nullToEmpty("§cNot connected to DPTBot!"));
+									}
+									return 1;
+								}))
 		);
 	}
 

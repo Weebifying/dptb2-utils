@@ -24,8 +24,8 @@ import java.io.File;
 public class DPTBotConfigScreen extends Screen {
     private final DPTB2Utils mod;
     public Screen parent;
-    private MultiLineEditBox hostInput;
-    private MultiLineEditBox portInput;
+    public MultiLineEditBox hostInput;
+    public MultiLineEditBox portInput;
     private boolean showIPOptions = false;
     private boolean showError = false;
     private MultiLineEditBox discColorInput;
