@@ -31,6 +31,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.spongepowered.asm.mixin.Unique;
 import weebify.dptb2utils.gui.screen.GuiButtonTimerConfig;
+import weebify.dptb2utils.gui.screen.GuiDPTBotConfig;
 import weebify.dptb2utils.gui.screen.GuiModMenu;
 import weebify.dptb2utils.utils.*;
 
@@ -43,7 +44,7 @@ import java.util.*;
 @Mod(modid = DPTB2Utils.MOD_ID, version = DPTB2Utils.VERSION)
 public class DPTB2Utils {
     public static final String MOD_ID = "dptb2-utils";
-    public static final String VERSION = "1.2.3";
+    public static final String VERSION = "1.2.4";
     public static final Logger LOGGER = LogManager.getLogger(MOD_ID);
 
     public ModConfigs config;
@@ -172,6 +173,16 @@ public class DPTB2Utils {
                     this.setStringConfig("others.dptbotHost", split[0].trim());
                     this.setIntConfig("others.dptbotPort", Integer.parseInt(split[1].trim()));
                     LOGGER.info("Fetched DPTBot IP: {}:{}", this.getStringConfig("others.dptbotHost"), this.getIntConfig("others.dptbotPort"));
+
+                    final String fetchedHost = split[0].trim();
+                    final String fetchedPort = split[1].trim();
+                    mc.addScheduledTask(() -> {
+                        if (mc.currentScreen instanceof GuiDPTBotConfig) {
+                            GuiDPTBotConfig screen = (GuiDPTBotConfig) mc.currentScreen;
+                            screen.hostInput.setText(fetchedHost);
+                            screen.portInput.setText(fetchedPort);
+                        }
+                    });
                 } else {
                     LOGGER.error("Failed to fetch DPTBot IP! Invalid format: {}", address);
                 }
@@ -219,11 +230,13 @@ public class DPTB2Utils {
     public void dptb2Check() {
         ServerData serverData = mc.getCurrentServerData();
         if (serverData == null) {
+            if (this.isInDPTB2) MicroTimerManager.reset();
             this.isInDPTB2 = false;
             return;
         }
 
         if (!serverData.serverIP.toLowerCase().contains("hypixel.net")) {
+            if (this.isInDPTB2) MicroTimerManager.reset();
             this.isInDPTB2 = false;
             return;
         }
@@ -249,10 +262,13 @@ public class DPTB2Utils {
             // 1.8 sidebar lines are split as prefix + owner + suffix, and Hypixel fills the owner part with
             // colour codes / filler glyphs, so strip anything that isn't printable ASCII after the colour codes
             String scoreboardContent = s.toString().toLowerCase().replaceAll("§\\w", "").replaceAll("[^\\x20-\\x7E]", "").trim();
-            LOGGER.info("scoreboardContent: {}", scoreboardContent);
 
             boolean alreadyInDPTB2 = this.isInDPTB2;
             this.isInDPTB2 = scoreboardContent.contains("don't press the button 2") && scoreboardContent.contains("cyborg023");
+
+            if (!this.isInDPTB2 && alreadyInDPTB2) {
+                MicroTimerManager.reset(); // can't see DPTB2 events from here, so don't keep (or later send) them
+            }
 
             if (this.isInDPTB2 && !alreadyInDPTB2) {
                 NotificationManager.getInstance().add("DPTB2 Utils", "You are in Don't Press The Button 2!", 0xD2FFC8, "random.levelup");
@@ -269,6 +285,7 @@ public class DPTB2Utils {
     @SubscribeEvent
     public void onClientDisconnect(FMLNetworkEvent.ClientDisconnectionFromServerEvent event) {
        this.buttonTimerReset();
+       MicroTimerManager.reset();
        this.isInDPTB2 = false;
        this.isRamper = false;
        if (websocketClient != null && websocketClient.isOpen()) {
@@ -339,12 +356,29 @@ public class DPTB2Utils {
         }
         @Override
         public String getCommandUsage(ICommandSender sender) {
-            return "/" +getCommandName();
+            return "/" + getCommandName() + " [clients]";
         }
         @Override
         public void processCommand(ICommandSender sender, String[] args) {
             DPTB2Utils mod = DPTB2Utils.getInstance();
-            mod.scheduleTask(1, () -> Minecraft.getMinecraft().displayGuiScreen(new GuiModMenu(mod)));
+            if (args.length == 0) {
+                mod.scheduleTask(1, () -> Minecraft.getMinecraft().displayGuiScreen(new GuiModMenu(mod)));
+                return;
+            }
+
+            if (args[0].equalsIgnoreCase("clients")) {
+                if (mod.websocketClient != null && mod.websocketClient.isOpen()) {
+                    mod.websocketClient.sendModMessage("askClients", new HashMap<String, Object>());
+                } else {
+                    sender.addChatMessage(new ChatComponentText("§cNot connected to DPTBot!"));
+                }
+            } else {
+                sender.addChatMessage(new ChatComponentText("§cUsage: " + this.getCommandUsage(sender)));
+            }
+        }
+        @Override
+        public List<String> addTabCompletionOptions(ICommandSender sender, String[] args, net.minecraft.util.BlockPos pos) {
+            return args.length == 1 ? getListOfStringsMatchingLastWord(args, "clients") : null;
         }
         public int getRequiredPermissionLevel() {
             return 0;
@@ -462,7 +496,7 @@ public class DPTB2Utils {
         LOGGER.info("isInDPTB2: {}, consentRamper: {}, connectAnywhere: {}", this.isInDPTB2, this.getBoolConfig("others.consentRamper"), this.getBoolConfig("others.connectAnywhere"));
         if (this.shouldConnect()) {
             if (websocketClient != null && websocketClient.isOpen()) {
-                websocketClient.sendModMessage("reassessConsent", mapOf("name", mc.thePlayer != null ? mc.thePlayer.getGameProfile().getName() : "Unknown", "consent", this.isInDPTB2 && this.getBoolConfig("others.consentRamper")));
+                websocketClient.sendModMessage("reassessConsent", mapOf("name", mc.thePlayer != null ? mc.thePlayer.getGameProfile().getName() : "Unknown", "consent", this.isInDPTB2 && this.getBoolConfig("others.consentRamper"), "isInDPTB2", this.isInDPTB2));
             }
         } else {
             this.isRamper = false;
@@ -470,6 +504,9 @@ public class DPTB2Utils {
     }
 
     public void saveSettings() {
+        LOGGER.info("wptbColor: {}", this.getStringConfig("others.wptbColor"));
+        LOGGER.info("larpColor: {}", this.getStringConfig("others.larpColor"));
+
         try (FileWriter fw = new FileWriter(this.saveFile)) {
             GSON.toJson(this.config, fw);
             LOGGER.info("Settings saved!");
@@ -483,6 +520,7 @@ public class DPTB2Utils {
         try (FileReader fr = new FileReader(this.saveFile)) {
             this.config = GSON.fromJson(fr, ModConfigs.class);
             LOGGER.info("Settings loaded!");
+            PatcherFontCache.invalidate(); // the custom chat colours may have changed
         } catch (IOException e) {
             LOGGER.error("Failed to load settings!", e);
             throw new RuntimeException(e);

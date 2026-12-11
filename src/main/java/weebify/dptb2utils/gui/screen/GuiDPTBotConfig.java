@@ -10,6 +10,7 @@ import net.minecraft.util.ResourceLocation;
 import weebify.dptb2utils.DPTB2Utils;
 import weebify.dptb2utils.utils.DiscordWebSocketClient;
 import weebify.dptb2utils.utils.ExternalIndicatorManager;
+import weebify.dptb2utils.utils.PatcherFontCache;
 
 import java.awt.*;
 import java.io.File;
@@ -18,12 +19,13 @@ import java.io.IOException;
 public class GuiDPTBotConfig extends GuiScreen {
     private final DPTB2Utils mod;
     public GuiScreen parent;
-    private GuiTextField hostInput;
-    private GuiTextField portInput;
+    public GuiTextField hostInput; // public so a refetch can update them while the screen is open
+    public GuiTextField portInput;
     private boolean showIPOptions = false;
     private boolean showError = false;
     private GuiTextField discColorInput;
     private GuiTextField wptbColorInput;
+    private GuiTextField larpColorInput;
 
     public GuiDPTBotConfig(GuiScreen parent, DPTB2Utils mod) {
         this.parent = parent;
@@ -47,14 +49,17 @@ public class GuiDPTBotConfig extends GuiScreen {
         this.wptbColorInput = new GuiTextField(-4, fontRendererObj, width / 2 - 80 - 75, 175, 150, 20);
         this.wptbColorInput.setText(mod.getStringConfig("others.wptbColor"));
 
-        this.buttonList.add(new GuiButton(7, width / 2 - 80 - 75, 200, 150, 20, String.format("Broadcast Sounds: %s", mod.getBoolConfig("others.broadcastSounds") ? "ON" : "OFF")));
-        this.buttonList.add(new GuiButton(8, width / 2 + 80 - 75, 200, 150, 20, String.format("Connect From Anywhere: %s", mod.getBoolConfig("others.connectAnywhere") ? "ON" : "OFF")));
+        this.larpColorInput = new GuiTextField(-5, fontRendererObj, width / 2 - 80 - 75, 200, 150, 20);
+        this.larpColorInput.setText(mod.getStringConfig("others.larpColor"));
 
-        this.hostInput = new GuiTextField(-1, fontRendererObj, width / 2 - 80 - 75, 225, 150, 20);
+        this.buttonList.add(new GuiButton(7, width / 2 - 80 - 75, 225, 150, 20, String.format("Broadcast Sounds: %s", mod.getBoolConfig("others.broadcastSounds") ? "ON" : "OFF")));
+        this.buttonList.add(new GuiButton(8, width / 2 + 80 - 75, 225, 150, 20, String.format("Connect From Anywhere: %s", mod.getBoolConfig("others.connectAnywhere") ? "ON" : "OFF")));
+
+        this.hostInput = new GuiTextField(-1, fontRendererObj, width / 2 - 80 - 75, 250, 150, 20);
         this.hostInput.setText(mod.getStringConfig("others.dptbotHost"));
         this.hostInput.setVisible(false);
 
-        this.portInput = new GuiTextField(-2, fontRendererObj, width / 2 + 80 - 75, 225, 150, 20);
+        this.portInput = new GuiTextField(-2, fontRendererObj, width / 2 + 80 - 75, 250, 150, 20);
         this.portInput.setText(Integer.toString(mod.getIntConfig("others.dptbotPort")));
         this.portInput.setVisible(false);
 
@@ -205,11 +210,13 @@ public class GuiDPTBotConfig extends GuiScreen {
         this.portInput.drawTextBox();
         this.discColorInput.drawTextBox();
         this.wptbColorInput.drawTextBox();
+        this.larpColorInput.drawTextBox();
         this.drawCenteredString(fontRendererObj, "DPTBot Settings", width / 2, 20, 0xFFFFFF);
         this.drawCenteredString(fontRendererObj, String.format("isRamper: %b", mod.isRamper), this.width/2, this.height - 45 - 10, mod.isRamper ? 0xFF55FF55 : 0xFFFF5555);
 
         this.drawString(fontRendererObj, "§8[§xDISC§8] §xWeebify§f: Example Discord broadcast!", width/2 + 5, 154, DPTB2Utils.hexToInt(this.discColorInput.getText()));
         this.drawString(fontRendererObj, "§8[§yWPTB§8] §yWeebify§f: Example WPTB client broadcast!", width/2 + 5, 179, DPTB2Utils.hexToInt(this.wptbColorInput.getText()));
+        this.drawString(fontRendererObj, "§8[§zLARP§8] §zWeebify§f: Example outside client broadcast!", width/2 + 5, 204, DPTB2Utils.hexToInt(this.larpColorInput.getText()));
 
         if (this.showError) {
             this.drawCenteredString(fontRendererObj, "Error loading custom indicator image:" + ExternalIndicatorManager.errorMessage, this.width/2, this.height - 70, 0xFF5555);
@@ -244,6 +251,7 @@ public class GuiDPTBotConfig extends GuiScreen {
         this.portInput.textboxKeyTyped(typedChar, keyCode);
         this.discColorInput.textboxKeyTyped(typedChar, keyCode);
         this.wptbColorInput.textboxKeyTyped(typedChar, keyCode);
+        this.larpColorInput.textboxKeyTyped(typedChar, keyCode);
         this.saveIPSettings();
     }
 
@@ -254,6 +262,7 @@ public class GuiDPTBotConfig extends GuiScreen {
         this.portInput.mouseClicked(mouseX, mouseY, mouseButton);
         this.discColorInput.mouseClicked(mouseX, mouseY, mouseButton);
         this.wptbColorInput.mouseClicked(mouseX, mouseY, mouseButton);
+        this.larpColorInput.mouseClicked(mouseX, mouseY, mouseButton);
     }
 
     @Override
@@ -263,6 +272,7 @@ public class GuiDPTBotConfig extends GuiScreen {
         this.portInput.updateCursorCounter();
         this.discColorInput.updateCursorCounter();
         this.wptbColorInput.updateCursorCounter();
+        this.larpColorInput.updateCursorCounter();
     }
 
     private void saveIPSettings() {
@@ -273,11 +283,21 @@ public class GuiDPTBotConfig extends GuiScreen {
             // Handle invalid port input
         }
 
+        String oldColors = mod.getStringConfig("others.discColor") + mod.getStringConfig("others.wptbColor") + mod.getStringConfig("others.larpColor");
+
         if (DPTB2Utils.hexToInt(this.discColorInput.getText()) != 0) {
             mod.setStringConfig("others.discColor", this.discColorInput.getText());
         }
         if (DPTB2Utils.hexToInt(this.wptbColorInput.getText()) != 0) {
             mod.setStringConfig("others.wptbColor", this.wptbColorInput.getText());
+        }
+        if (DPTB2Utils.hexToInt(this.larpColorInput.getText()) != 0) {
+            mod.setStringConfig("others.larpColor", this.larpColorInput.getText());
+        }
+
+        String newColors = mod.getStringConfig("others.discColor") + mod.getStringConfig("others.wptbColor") + mod.getStringConfig("others.larpColor");
+        if (!newColors.equals(oldColors)) {
+            PatcherFontCache.invalidate(); // lines Patcher already cached still carry the old §x/§y/§z colour
         }
     }
 }

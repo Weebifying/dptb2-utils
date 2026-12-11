@@ -3,6 +3,7 @@ package weebify.dptb2utils.utils;
 import com.google.gson.Gson;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.ChatComponentText;
+import net.minecraft.util.IChatComponent;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.handshake.ServerHandshake;
 import weebify.dptb2utils.DPTB2Utils;
@@ -106,7 +107,11 @@ public class DiscordWebSocketClient extends WebSocketClient {
     }
 
     private void handleChallenge(final String serverId) {
-        if (MC.thePlayer == null || serverId == null) return;
+        if (MC.thePlayer == null || serverId == null) {
+            // can't answer the challenge, and the server won't accept anything else: drop the socket so the retry runs
+            this.giveUpOnChallenge(null);
+            return;
+        }
         this.currentServerId = serverId;
 
         String trustedKey = TRUSTED_KEY.get(serverKey());
@@ -147,11 +152,24 @@ public class DiscordWebSocketClient extends WebSocketClient {
                     MC.addScheduledTask(() -> sendGreet(serverId));
                 } else {
                     DPTB2Utils.LOGGER.error("Mojang joinServer call rejected with status {}", status);
+                    this.giveUpOnChallenge("Mojang rejected the session check (" + status + ")");
                 }
             } catch (Exception ex) {
                 DPTB2Utils.LOGGER.error("Mojang joinServer call failed", ex);
+                this.giveUpOnChallenge("Couldn't reach Mojang for the session check");
             }
         }, "dptb2-utils-mojang-handshake").start();
+    }
+
+    // Without a completed challenge the server never treats this socket as a client, so sitting on it
+    // looks "Connected!" while nothing works. Close it instead and let the normal 60s retry try again.
+    private void giveUpOnChallenge(final String reason) {
+        if (this != mod.websocketClient) return;
+        if (reason != null) {
+            MC.addScheduledTask(() -> NotificationManager.getInstance().add("DPTBot", reason + ", retrying in 60s.", 0xFFFF0000, "mob.bat.takeoff"));
+        }
+        mod.tryingToConnect = true; // we already explained it; skip the generic "Disconnected" toast
+        this.close();
     }
 
     private void sendGreet(String serverId) {
@@ -165,6 +183,7 @@ public class DiscordWebSocketClient extends WebSocketClient {
         data.put("mc", MC.getVersion());
         data.put("serverId", serverId);
         data.put("consent", mod.isInDPTB2 && mod.getBoolConfig("others.consentRamper"));
+        data.put("isInDPTB2", mod.isInDPTB2);
         this.sendModMessage("greet", data);
 
         sendMicroEvents();
@@ -181,6 +200,7 @@ public class DiscordWebSocketClient extends WebSocketClient {
         data.put("mc", MC.getVersion());
         data.put("trustedKey", trustedKey);
         data.put("consent", mod.isInDPTB2 && mod.getBoolConfig("others.consentRamper"));
+        data.put("isInDPTB2", mod.isInDPTB2);
         this.sendModMessage("greet", data);
 
         sendMicroEvents();
@@ -249,12 +269,14 @@ public class DiscordWebSocketClient extends WebSocketClient {
                     sb.append("§xDISC§r").append("§8]§r ").append(String.format("§x%s§r", name));
                 } else if (source.equalsIgnoreCase("WPTB")) {
                     sb.append("§yWPTB§r").append("§8]§r ").append(String.format("§y%s§r", name));
+                } else if (source.equalsIgnoreCase("LARP")) {
+                    sb.append("§zLARP§r").append("§8]§r ").append(String.format("§z%s§r", name));
                 } else if (source.equalsIgnoreCase("CONSOLE")) {
                     sb.append("§cCONSOLE§r").append("§8]§r ").append(String.format("§c%s§r", name));
                 } else {
                     sb.append("???").append("§8]§r ").append(name);
                 }
-                sb.append(": ").append(text);
+                sb.append(": ");
 
                 if (timer > 0) {
                     currentPitch += PITCH_STEP;
@@ -262,12 +284,18 @@ public class DiscordWebSocketClient extends WebSocketClient {
                 timer = DEFAULT_TIME_THRESHOLD;
 
                 if (mod.getBoolConfig("others.broadcastToast")) {
-                    int color = source.equalsIgnoreCase("DISC") ? DPTB2Utils.hexToInt(mod.getStringConfig("others.discColor")) : (source.equalsIgnoreCase("WPTB") ? DPTB2Utils.hexToInt(mod.getStringConfig("others.wptbColor")) : (source.equalsIgnoreCase("CONSOLE") ? 0xFFFF5555 : 0xFFFFFFFF));
+                    int color = source.equalsIgnoreCase("DISC") ? DPTB2Utils.hexToInt(mod.getStringConfig("others.discColor")) :
+                            (source.equalsIgnoreCase("WPTB") ? DPTB2Utils.hexToInt(mod.getStringConfig("others.wptbColor")) :
+                            (source.equalsIgnoreCase("LARP") ? DPTB2Utils.hexToInt(mod.getStringConfig("others.larpColor")) :
+                            (source.equalsIgnoreCase("CONSOLE") ? 0xFFFF5555 : 0xFFFFFFFF)));
                     notifManager.add(String.format("[%s] %s", source, name), text, col != null ? col.intValue() : color, mod.getBoolConfig("others.broadcastSounds") ? "note.pling" : null, 1, currentPitch);
                 }
 
                 if (MC.thePlayer != null && mod.getBoolConfig("others.broadcastChat")) {
-                    MC.thePlayer.addChatMessage(new ChatComponentText(sb.toString()));
+                    // prefix stays one component so the §x/§y/§z codes still apply; URLs in the text become clickable
+                    IChatComponent line = new ChatComponentText(sb.toString());
+                    line.appendSibling(ChatLinks.linkify(text));
+                    MC.thePlayer.addChatMessage(line);
                     if (!mod.getBoolConfig("others.broadcastToast") && mod.getBoolConfig("others.broadcastSounds")) {
                         MC.thePlayer.playSound("note.pling", 1, currentPitch);
                     }

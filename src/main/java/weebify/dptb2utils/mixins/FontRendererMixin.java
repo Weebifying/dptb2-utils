@@ -27,8 +27,9 @@ public class FontRendererMixin {
     )
     private int handleCustomColorCodes(String listText, int character, String text, boolean shadow) {
         char d = (char) character;
-        if (d == 'x' || d == 'y') {
-            int color = DPTB2Utils.hexToInt(DPTB2Utils.getInstance().getStringConfig(d == 'x' ? "others.discColor" : "others.wptbColor")) & 0xFFFFFF;
+        if (d == 'x' || d == 'y' || d == 'z') {
+            String key = d == 'x' ? "others.discColor" : (d == 'y' ? "others.wptbColor" : "others.larpColor");
+            int color = DPTB2Utils.hexToInt(DPTB2Utils.getInstance().getStringConfig(key)) & 0xFFFFFF;
 
             this.textColor = color;
             float r = (color >> 16) / 255.f;
@@ -41,7 +42,7 @@ public class FontRendererMixin {
             }
 
             GlStateManager.color(r, g, b, this.alpha);
-            return d == 'x' ? 40 : 41;
+            return d == 'x' ? 40 : (d == 'y' ? 41 : 42); // past the last real code, so vanilla does nothing else with it
         }
 
         return listText.indexOf(character);

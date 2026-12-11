@@ -23,7 +23,7 @@ import java.util.Random;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-@Mixin(GuiNewChat.class)
+@Mixin(value = GuiNewChat.class, priority = Integer.MIN_VALUE)
 public class GuiNewChatMixin {
     @Unique
     private static final Random rand = new Random();
@@ -144,12 +144,12 @@ public class GuiNewChatMixin {
                 if (x >= 61.5 && x <= 66.5 && y >= 13 && y <= 25 && z >= 81 && z <= 86.5) {
                     MicroTimerManager.currentDoor = "§a§lDoor 1";
                     if (mod.websocketClient != null) {
-                        mod.websocketClient.sendModMessage("microEvents", DPTB2Utils.mapOf("currentDoor", MicroTimerManager.currentDoor));
+                        mod.websocketClient.sendModMessage("microEvents", DPTB2Utils.<String, Object>mapOf("currentDoor", MicroTimerManager.currentDoor, "doorTimer", MicroTimerManager.doorTimer, "live", true));
                     }
                 } else if (x >= 56.5 && x <= 61.5 && y >= 13 && y <= 25 && z >= 81 && z <= 86.5) {
                     MicroTimerManager.currentDoor = "§a§lDoor 2";
                     if (mod.websocketClient != null) {
-                        mod.websocketClient.sendModMessage("microEvents", DPTB2Utils.mapOf("currentDoor", MicroTimerManager.currentDoor));
+                        mod.websocketClient.sendModMessage("microEvents", DPTB2Utils.<String, Object>mapOf("currentDoor", MicroTimerManager.currentDoor, "doorTimer", MicroTimerManager.doorTimer, "live", true));
                     }
                 } else {
                     MicroTimerManager.currentDoor = "N/A";
@@ -163,12 +163,12 @@ public class GuiNewChatMixin {
                 if (x >= 61.5 && x <= 66.5 && y >= 13 && y <= 25 && z >= 81 && z <= 86.5) {
                     MicroTimerManager.currentDoor = "§a§lDoor 2";
                     if (mod.websocketClient != null) {
-                        mod.websocketClient.sendModMessage("microEvents", DPTB2Utils.mapOf("currentDoor", MicroTimerManager.currentDoor));
+                        mod.websocketClient.sendModMessage("microEvents", DPTB2Utils.<String, Object>mapOf("currentDoor", MicroTimerManager.currentDoor, "doorTimer", MicroTimerManager.doorTimer, "live", true));
                     }
                 } else if (x >= 56.5 && x <= 61.5 && y >= 13 && y <= 25 && z >= 81 && z <= 86.5) {
                     MicroTimerManager.currentDoor = "§a§lDoor 1";
                     if (mod.websocketClient != null) {
-                        mod.websocketClient.sendModMessage("microEvents", DPTB2Utils.mapOf("currentDoor", MicroTimerManager.currentDoor));
+                        mod.websocketClient.sendModMessage("microEvents", DPTB2Utils.<String, Object>mapOf("currentDoor", MicroTimerManager.currentDoor, "doorTimer", MicroTimerManager.doorTimer, "live", true));
                     }
                 } else {
                     MicroTimerManager.currentDoor = "N/A";

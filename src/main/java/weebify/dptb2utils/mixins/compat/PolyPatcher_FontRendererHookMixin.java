@@ -38,8 +38,9 @@ public class PolyPatcher_FontRendererHookMixin {
     )
     private int handleCustomColorCodesButFucked(String listText, int character, String text, boolean shadow) {
         char d = (char) character;
-        if (d == 'x' || d == 'y') {
-            currentColor = DPTB2Utils.hexToInt(DPTB2Utils.getInstance().getStringConfig(d == 'x' ? "others.discColor" : "others.wptbColor")) & 0xFFFFFF;
+        if (d == 'x' || d == 'y' || d == 'z') {
+            String key = d == 'x' ? "others.discColor" : (d == 'y' ? "others.wptbColor" : "others.larpColor");
+            currentColor = DPTB2Utils.hexToInt(DPTB2Utils.getInstance().getStringConfig(key)) & 0xFFFFFF;
             return 15;
         }
 
