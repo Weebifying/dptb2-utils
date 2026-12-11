@@ -37,10 +37,9 @@ public class ChatLinks {
     }
 
     private static MutableComponent link(String url) {
-        URI uri = URI.create(url); // already validated in findLinks
         return Component.literal(url).withStyle(style -> style
-                .withClickEvent(new ClickEvent.OpenUrl(uri))
-                .withHoverEvent(new HoverEvent.ShowText(
+                .withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_URL, url))
+                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
                         Component.literal("Open link:\n").append(Component.literal(url).withStyle(ChatFormatting.AQUA))))
                 .withColor(ChatFormatting.AQUA)
                 .withUnderlined(true));

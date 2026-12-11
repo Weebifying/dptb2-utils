@@ -85,9 +85,10 @@ public class DPTBotConfigScreen extends Screen {
         this.wptbColorInput.setValue(mod.getStringConfig("others.wptbColor"));
         this.addRenderableWidget(this.wptbColorInput);
 
-        this.larpColorInput = MultiLineEditBox.builder().setX(this.width / 2 - 80 - 75).setY(200).setPlaceholder(Component.nullToEmpty("[LARP] Color")).build(this.font, 150, 20, Component.nullToEmpty(mod.getStringConfig("others.larpColor")));
+        this.larpColorInput = new MultiLineEditBox(this.font, this.width / 2 - 80 - 75, 200, 150, 20, Component.nullToEmpty("[LARP] Color"), Component.nullToEmpty(mod.getStringConfig("others.larpColor")));
         this.larpColorInput.setValue(mod.getStringConfig("others.larpColor"));
         this.addRenderableWidget(this.larpColorInput);
+
 
         this.addRenderableWidget(Button.builder(Component.nullToEmpty(String.format("Broadcast Sounds: %s", mod.getBoolConfig("others.broadcastSounds") ? "ON" : "OFF")), (btn) -> {
             btn.setMessage(Component.nullToEmpty(String.format("Broadcast Sounds: %s", mod.toggleBoolConfig("others.broadcastSounds") ? "ON" : "OFF")));
