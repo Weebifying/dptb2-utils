@@ -190,6 +190,7 @@ public class DiscordWebSocketClient extends WebSocketClient {
     }
 
     private void sendMicroEvents() {
+        if (!mod.isInDPTB2) return;
         this.sendModMessage("microEvents", Map.of(
                 "eventTimer", MicroTimerManager.eventTimer,
                 "trafficTimer", MicroTimerManager.trafficTimer,
@@ -290,34 +291,37 @@ public class DiscordWebSocketClient extends WebSocketClient {
                     this.sendModMessage("tabList", Map.of("id", id, "players", players));
                 }
             } else if ("updateClients".equalsIgnoreCase(type)) {
-                this.clientsList = (List<String>) data.get("clients");
+                if (data.get("clients") instanceof List<?> list) {
+                    List<String> updated = new ArrayList<>();
+                    for (Object o : list) {
+                        if (o != null) updated.add(String.valueOf(o));
+                    }
+                    this.clientsList = updated;
+                }
             } else if ("queryIdResponse".equalsIgnoreCase(type)) {
-                String id = (String) data.get("id");
-                String username = (String) data.get("username");
-                String kind = (String) data.get("kind");
-                if (!id.isBlank()) {
+                String id = data.get("id") instanceof String s ? s : null;
+                String username = data.get("username") instanceof String s ? s : null;
+                String kind = data.get("kind") instanceof String s ? s : null;
+                if (id != null && !id.isBlank() && username != null && kind != null) {
                     if (kind.equalsIgnoreCase("DISC")) {
                         BlockListManager.putDiscUsername(id, username);
                     } else if (kind.equalsIgnoreCase("WPTB")) {
                         BlockListManager.putWptbUsername(id, username);
                     }
-                } else {
-                    // error handling
                 }
             } else if ("queryNameResponse".equalsIgnoreCase(type)) {
-                String username = (String) data.get("username");
-                String id = (String) data.get("id");
-                String kind = (String) data.get("kind");
-                if (!username.isBlank()) {
+                String username = data.get("username") instanceof String s ? s : null;
+                String id = data.get("id") instanceof String s ? s : null;
+                String kind = data.get("kind") instanceof String s ? s : null;
+                if (username != null && !username.isBlank() && id != null && kind != null) {
                     if (kind.equalsIgnoreCase("DISC")) {
                         BlockListManager.putDiscUsername(id, username);
                     } else if (kind.equalsIgnoreCase("WPTB")) {
                         BlockListManager.putWptbUsername(id, username);
                     }
-                } else {
-                    // error handling
                 }
             } else if ("microEvents".equalsIgnoreCase(type)) {
+                if (!mod.isInDPTB2) return;
                 if (data.get("eventTimer") instanceof Double d) MicroTimerManager.eventTimer = d.intValue();
                 if (data.get("trafficTimer") instanceof Double d) MicroTimerManager.trafficTimer = d.intValue();
                 if (data.get("doorTimer") instanceof Double d) MicroTimerManager.doorTimer = d.intValue();

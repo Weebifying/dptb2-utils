@@ -34,11 +34,11 @@ public class ChatComponentMixin {
     private static final Random rand = new Random();
     @Unique
     private static final List<Pattern> AUTOWELCOME_PATTERNS = Arrays.asList(
-            Pattern.compile("\\* + | >> \\[XI] ([\\w_]+) has joined! <"),
-            Pattern.compile("\\* + | >>> \\[Builder] ([\\w_]+) constructs a path into the world! <<<"),
-            Pattern.compile("\\* + | >>> \\[Staff] ([\\w_]+) arrives into the world! <<<"),
-            Pattern.compile("\\* + | >>> \\[Admin] ([\\w_]+) descends into the world! <<"),
-            Pattern.compile("\\* + | >>> The \\[Owner], ([\\w_]+) has joined! <<<")
+            Pattern.compile("\\* \\+ \\| >> \\[XI] ([\\w_]+) has joined! <"),
+            Pattern.compile("\\* \\+ \\| >>> \\[Builder] ([\\w_]+) constructs a path into the world! <<<"),
+            Pattern.compile("\\* \\+ \\| >>> \\[Staff] ([\\w_]+) arrives into the world! <<<"),
+            Pattern.compile("\\* \\+ \\| >>> \\[Admin] ([\\w_]+) descends into the world! <<"),
+            Pattern.compile("\\* \\+ \\| >>> The \\[Owner], ([\\w_]+) has joined! <<<")
     );
 
     @Unique
@@ -86,11 +86,43 @@ public class ChatComponentMixin {
     private void addVisibleMessageInject(GuiMessage message, CallbackInfo ci) {
         DPTB2Utils mod = DPTB2Utils.getInstance();
         Minecraft mc = Minecraft.getInstance();
-        assert mc.player != null;
+        if (mc.player == null || !mod.isInDPTB2) return;
 
         String msg = toLegacyText(message.content());
         String content = msg.replaceAll("§[0-9a-fk-or]", "").trim();
         SoundEvent sound = SoundEvents.PLAYER_LEVELUP;
+        int sessionId = mod.dptb2SessionId;
+
+        if (content.startsWith("* [WPTB]")) {
+            // * [WPTB] Raycast! ▒ <-- mini rao
+            if (content.contains("Raycast!")) {
+                if (ItemCooldownManager.RAYCAST_ITEMS.contains(ItemCooldownManager.lastRaycast)) {
+                    ItemCooldownManager.addCooldown(ItemCooldownManager.lastRaycast);
+                }
+            } else {
+                // * [WPTB] 2 | 5,525 | 243,535 | Stargazer
+                Pattern p = Pattern.compile("\\* \\[WPTB] (\\d) \\| ([\\d,]+) \\| ([\\d,]+) \\| ([\\w\\s?!&]+)");
+                Matcher m = p.matcher(content);
+                if (m.find()) {
+                    mod.currentMap = Integer.parseInt(m.group(1));
+                    int pkCiv = Integer.parseInt(m.group(2).replace(",", ""));
+                    int bank = Integer.parseInt(m.group(3).replace(",", ""));
+                    String routeJp = m.group(4);
+                    if (mod.websocketClient != null && mod.websocketClient.isOpen()) {
+                        mod.websocketClient.sendModMessage("gameVar", Map.of(
+                                "currentMap", mod.currentMap,
+                                "currentPkCiv", pkCiv,
+                                "currentBank", bank,
+                                "currentRouteJp", routeJp
+                        ));
+                    }
+                }
+            }
+            ci.cancel();
+            return;
+        }
+
+        if (mod.dptb2JoinGraceTicks > 0) return;
 
         if (mod.getBoolConfig("notifs.shopUpdate") && content.startsWith("* SHOP! New items available at the Rotating Shop!")) {
             triggerNotif("Shop Update!", "New items available at the Rotating Shop!", 0xFF55FF, sound);
@@ -99,7 +131,12 @@ public class ChatComponentMixin {
             MicroTimerManager.lastEvent = "§4§lMAYHEM";
 
             ButtonTimerManager.isMayhem = true;
-            mod.scheduleTask(200, () -> ButtonTimerManager.isMayhem = false);
+            int gen = ++ButtonTimerManager.mayhemGen;
+            mod.scheduleTask(200, () -> {
+                if (mod.isInDPTB2 && mod.dptb2SessionId == sessionId && ButtonTimerManager.mayhemGen == gen) {
+                    ButtonTimerManager.isMayhem = false;
+                }
+            });
 
             if (mod.getBoolConfig("notifs.buttonMayhem")) {
                 triggerNotif("Button Mayhem!", "The BUTTON has no cooldown for 10s!", 0xFF0000, sound);
@@ -109,8 +146,13 @@ public class ChatComponentMixin {
             MicroTimerManager.lastEvent = "§7§lDISABLED";
 
             ButtonTimerManager.isDisabled = true;
+            int gen = ++ButtonTimerManager.disabledGen;
 
-            mod.scheduleTask(100, () -> ButtonTimerManager.isDisabled = false);
+            mod.scheduleTask(100, () -> {
+                if (mod.isInDPTB2 && mod.dptb2SessionId == sessionId && ButtonTimerManager.disabledGen == gen) {
+                    ButtonTimerManager.isDisabled = false;
+                }
+            });
             if (mod.getBoolConfig("notifs.buttonDisable")) {
                 triggerNotif("Button Disabled!", "The BUTTON has been disabled for 5s!", 0x00FF00, sound);
             }
@@ -216,7 +258,7 @@ public class ChatComponentMixin {
             }
         } else if (mod.getBoolConfig("others.autoCheer") && content.startsWith("* COMMUNITY GOAL!")) {
                 mod.scheduleTask(rand.nextInt(30) + 10, () -> {
-                    if (mc.getConnection() != null) {
+                    if (mod.isInDPTB2 && mod.dptb2SessionId == sessionId && mc.getConnection() != null) {
                         mc.getConnection().sendCommand("cheer");
                     }
                 });
@@ -239,30 +281,6 @@ public class ChatComponentMixin {
             ButtonTimerManager.buttonTimer = 0;
             ButtonTimerManager.isChaos = true;
             ButtonTimerManager.chaosCounter = 33;
-        } else if (content.startsWith("* [WPTB]")) {
-            // * [WPTB] Raycast! ▒ <-- mini rao
-            if (content.contains("Raycast!")) {
-                if (ItemCooldownManager.RAYCAST_ITEMS.contains(ItemCooldownManager.lastRaycast)) {
-                    ItemCooldownManager.addCooldown(ItemCooldownManager.lastRaycast);
-                }
-            } else {
-                // * [WPTB] 2 | 5,525 | 243,535 | Stargazer
-                Pattern p = Pattern.compile("\\* \\[WPTB] (\\d) \\| ([\\d,]+) \\| ([\\d,]+) \\| ([\\w\\s?!&]+)");
-                Matcher m = p.matcher(content);
-                if (mod.isInDPTB2 && mod.websocketClient != null && m.find()) {
-                    mod.currentMap = Integer.parseInt(m.group(1));
-                    int pkCiv = Integer.parseInt(m.group(2).replace(",", ""));
-                    int bank = Integer.parseInt(m.group(3).replace(",", ""));
-                    String routeJp =  m.group(4);
-                    mod.websocketClient.sendModMessage("gameVar", Map.of(
-                            "currentMap", mod.currentMap,
-                            "currentPkCiv", pkCiv,
-                            "currentBank", bank,
-                            "currentRouteJp", routeJp
-                    ));
-                }
-            }
-            ci.cancel();
         } else if (content.startsWith("* [!] A k Button Blessing k has spawned")) {
             MicroTimerManager.blessingTimer = 1200;
         } else if (content.startsWith("*   THE BANK HAS CLOSED!")) {
@@ -280,7 +298,7 @@ public class ChatComponentMixin {
                 Matcher m = p.matcher(content);
                 if (m.find() && !m.group(1).equals(mc.player.getGameProfile().name())) {
                     mod.scheduleTask(rand.nextInt(30) + 10, () -> {
-                        if (mc.getConnection() != null) {
+                        if (mod.isInDPTB2 && mod.dptb2SessionId == sessionId && mc.getConnection() != null) {
                             mc.getConnection().sendCommand("welcome");
                         }
                     });
@@ -294,7 +312,7 @@ public class ChatComponentMixin {
             ItemCooldownManager.lastAdded = "";
         }
 
-        if (mod.websocketClient != null && mod.isRamper && !content.isBlank()) {
+        if (mod.isInDPTB2 && mod.websocketClient != null && mod.websocketClient.isOpen() && mod.isRamper && !content.isBlank()) {
             // inclusion
             if (content.matches("[^:]+:.+") && !content.startsWith("* ")) {
                 if (

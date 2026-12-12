@@ -57,6 +57,12 @@ public class ItemCooldownManager {
     public static String lastRaycast = "";
     public static final List<String> RAYCAST_ITEMS = Arrays.asList("Freeze Ray", "Swap Crystal", "Lasso");
 
+    public static void reset() {
+        currentCooldowns.clear();
+        lastAdded = "";
+        lastRaycast = "";
+    }
+
     public static boolean isInMap(double x, double y, double z) {
         // city: 124 7 -113 -> -1 72 140
         if (x >= -1 && x <= 124 && y >= 7 && y <= 72 && z >= -113 && z <= 140) {
@@ -148,6 +154,8 @@ public class ItemCooldownManager {
             return InteractionResult.PASS;
         });
         ClientTickEvents.START_CLIENT_TICK.register((mc) -> {
+            if (!DPTB2Utils.getInstance().isInDPTB2) return;
+
             for (String itemName : currentCooldowns.keySet().toArray(new String[0])) {
                 int timeLeft = currentCooldowns.get(itemName);
                 if (timeLeft > 0) {
@@ -177,6 +185,7 @@ public class ItemCooldownManager {
             int height = mc.getWindow().getGuiScaledHeight();
             int posX = (int)(mod.getFloatConfig("itemCooldown.posX")*width);
             int posY = (int)(mod.getFloatConfig("itemCooldown.posY")*height);
+            float scale = Math.max(0.5f, Math.min(2.5f, mod.getFloatConfig("itemCooldown.scale")));
             int padding = 5;
             int lineHeight = 20;
             int maxWidth = 0;
@@ -193,12 +202,16 @@ public class ItemCooldownManager {
                 maxWidth = Math.max(maxWidth, padding + 20 + barWidth + 6 + textWidth + padding);
             }
 
+            graphics.pose().pushMatrix();
+            graphics.pose().translate(posX, posY);
+            graphics.pose().scale(scale, scale);
+
             if (mod.getBoolConfig("itemCooldown.renderBackground")) {
                 graphics.fill(
-                        alignLeft ? posX : posX - maxWidth,
-                        posY,
-                        alignLeft ? posX + maxWidth : posX,
-                        posY + totalHeight,
+                        alignLeft ? 0 : -maxWidth,
+                        0,
+                        alignLeft ? maxWidth : 0,
+                        totalHeight,
                         0x63000000
                 );
             }
@@ -209,8 +222,8 @@ public class ItemCooldownManager {
                 int ticksLeft = entry.getValue();
                 Items item = Items.NAME_MAP.get(itemName);
 
-                int x = alignLeft ? posX + padding : posX - padding - 16;
-                int y = posY + padding + i * lineHeight;
+                int x = alignLeft ? padding : -padding - 16;
+                int y = padding + i * lineHeight;
                 graphics.blit(RenderPipelines.GUI_TEXTURED, item.texture, x, y, 0, 0, 16, 16, 16, 16);
 
                 int barWidth = (int) (0.2 * Items.NAME_MAP.get(itemName).cooldown);
@@ -231,6 +244,8 @@ public class ItemCooldownManager {
 
                 i++;
             }
+
+            graphics.pose().popMatrix();
         }
     }
 

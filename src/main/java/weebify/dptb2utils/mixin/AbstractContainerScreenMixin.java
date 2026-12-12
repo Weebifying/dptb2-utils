@@ -33,6 +33,7 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
             if (!opened) {
                 opened = true;
                 DPTB2Utils mod = DPTB2Utils.getInstance();
+                if (!mod.isInDPTB2 || mc.player == null || mc.gameMode == null) return;
 
                 if (mod.openBoots) {
                     mod.openBoots = false;

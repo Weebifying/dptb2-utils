@@ -14,6 +14,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -56,6 +57,11 @@ public class DPTB2Utils implements ClientModInitializer {
 	public boolean dptb2RecheckScheduled = false;
 	public boolean openBoots = false;
 	public boolean openRoutes = false;
+
+	private ClientLevel lastLevel = null;
+	private int dptb2CheckCooldown = 0;
+	public int dptb2JoinGraceTicks = 0;
+	public int dptb2SessionId = 0;
 
 	public int currentMap = 0;
 	public static String[] MAPS_LIST = {
@@ -151,14 +157,32 @@ public class DPTB2Utils implements ClientModInitializer {
 		ButtonTimerManager.isChaos = false;
 		ButtonTimerManager.isDisabled = false;
 		ButtonTimerManager.chaosCounter = 0;
+		ButtonTimerManager.mayhemGen++;
+		ButtonTimerManager.disabledGen++;
+	}
+
+	public void onLeaveDPTB2() {
+		this.isInDPTB2 = false;
+		this.isRamper = false;
+		this.currentMap = 0;
+		this.dptb2JoinGraceTicks = 0;
+		this.openBoots = false;
+		this.openRoutes = false;
+		this.dptb2SessionId++;
+		this.buttonTimerReset();
+		MicroTimerManager.reset();
+		ItemCooldownManager.reset();
+		try {
+			this.refreshWptbStatus();
+		} catch (InterruptedException e) {
+			LOGGER.error("Failed to refresh WPTB status on leave", e);
+		}
 	}
 
 	public void fetchDPTBotIP() {
 		new Thread(() -> {
-			try {
+			try (BufferedReader reader = new BufferedReader(new InputStreamReader(URI.create("https://raw.githubusercontent.com/Weebifying/Weebifying/refs/heads/main/dptbot.host").toURL().openStream()))) {
 				LOGGER.info("Fetching DPTBot IP from https://github.com/Weebifying/Weebifying/blob/main/dptbot.host");
-				URL url = URI.create("https://raw.githubusercontent.com/Weebifying/Weebifying/refs/heads/main/dptbot.host").toURL();
-				BufferedReader reader = new BufferedReader(new InputStreamReader(url.openStream()));
 
 				StringBuilder sb = new StringBuilder();
 				String line;
@@ -175,9 +199,9 @@ public class DPTB2Utils implements ClientModInitializer {
 
 					mc.execute(() -> {
 						if (mc.screen instanceof DPTBotConfigScreen screen) {
-							screen.hostInput.setValue(split[0].strip());
-							screen.portInput.setValue(split[1].strip());
-                        }
+							if (screen.hostInput != null) screen.hostInput.setValue(split[0].strip());
+							if (screen.portInput != null) screen.portInput.setValue(split[1].strip());
+						}
 					});
 				} else {
 					LOGGER.error("Failed to fetch DPTBot IP! Invalid format: {}", address);
@@ -206,7 +230,15 @@ public class DPTB2Utils implements ClientModInitializer {
 		});
 		// detecting whether the player is in DPTB2
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+			this.isInDPTB2 = false;
+			this.isRamper = false;
+			this.currentMap = 0;
+			this.dptb2JoinGraceTicks = 0;
+			this.dptb2SessionId++;
 			this.buttonTimerReset();
+			MicroTimerManager.reset();
+			ItemCooldownManager.reset();
+			this.dptb2CheckCooldown = 20;
 			this.scheduleTask(20, () -> {
                 try {
                     this.dptb2Check(client);
@@ -217,10 +249,10 @@ public class DPTB2Utils implements ClientModInitializer {
 		});
 
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
-			this.buttonTimerReset();
-			MicroTimerManager.reset();
-			this.isInDPTB2 = false;
-			this.isRamper = false;
+			this.onLeaveDPTB2();
+			this.lastLevel = null;
+			this.isToggleBc = false;
+			this.tryingToConnect = false;
 			if (websocketClient != null && websocketClient.isOpen()) {
 				websocketClient.close();
 			}
@@ -238,56 +270,63 @@ public class DPTB2Utils implements ClientModInitializer {
 
 	public void dptb2Check(Minecraft client) throws InterruptedException {
 		ServerData serverEntry = client.getCurrentServer();
-		if (serverEntry == null) {
-			if (this.isInDPTB2) MicroTimerManager.reset();
-			this.isInDPTB2 = false;
+		if (serverEntry == null || !serverEntry.ip.toLowerCase(Locale.ROOT).contains("hypixel.net") || client.level == null) {
+			if (this.isInDPTB2) {
+				this.onLeaveDPTB2();
+			}
 			return;
 		}
-		if (!serverEntry.ip.toLowerCase().contains("hypixel.net")) {
-			if (this.isInDPTB2) MicroTimerManager.reset();
-			this.isInDPTB2 = false;
-			return;
-		}
-
-		if (client.level == null) return;
 
 		Scoreboard scoreboard = client.level.getScoreboard();
 		Objective objective = scoreboard.getDisplayObjective(DisplaySlot.SIDEBAR);
 
-		if (objective != null) {
-			String title = objective.getDisplayName().getString().toLowerCase();
-			Component[] sidebarEntries = scoreboard.listPlayerScores(objective)
-					.stream()
-					.filter(score -> !score.isHidden())
-					.sorted(Comparator.comparing(PlayerScoreEntry::value).reversed().thenComparing(PlayerScoreEntry::owner, String.CASE_INSENSITIVE_ORDER))
-					.map(scoreboardEntry -> {
-						PlayerTeam team = scoreboard.getPlayersTeam(scoreboardEntry.owner());
-						Component textx = scoreboardEntry.ownerName();
-						return (Component) PlayerTeam.formatNameForTeam(team, textx);
-					})
-					.toArray(Component[]::new);
-
-			StringBuilder s = new StringBuilder();
-			for (Component entry : sidebarEntries) {
-				s.append(entry.getString());
+		if (objective == null) {
+			if (this.isInDPTB2) {
+				this.onLeaveDPTB2();
 			}
+			return;
+		}
 
-			String scoreboardContent = s.toString().toLowerCase().replaceAll("§\\w", "");
+		Component[] sidebarEntries = scoreboard.listPlayerScores(objective)
+				.stream()
+				.filter(score -> !score.isHidden())
+				.sorted(Comparator.comparing(PlayerScoreEntry::value).reversed().thenComparing(PlayerScoreEntry::owner, String.CASE_INSENSITIVE_ORDER))
+				.map(scoreboardEntry -> {
+					PlayerTeam team = scoreboard.getPlayersTeam(scoreboardEntry.owner());
+					Component textx = scoreboardEntry.ownerName();
+					return (Component) PlayerTeam.formatNameForTeam(team, textx);
+				})
+				.toArray(Component[]::new);
 
-//			this.isInDPTB2 = title.contains("housing") && scoreboardContent.contains("don't press the button 2");
-			boolean alreadyInDPTB2 = this.isInDPTB2;
-			this.isInDPTB2 = scoreboardContent.contains("don't press the button 2") && scoreboardContent.contains("cyborg023");
+		StringBuilder s = new StringBuilder();
+		for (Component entry : sidebarEntries) {
+			s.append(entry.getString());
+		}
 
-			if (!this.isInDPTB2 && alreadyInDPTB2) {
-				MicroTimerManager.reset(); // can't see DPTB2 events from here, so don't keep (or later send) them
-			}
+		String scoreboardContent = s.toString().toLowerCase().replaceAll("§\\w", "");
 
-			if (this.isInDPTB2 && !alreadyInDPTB2) {
-				client.getToastManager().addToast(new NotificationToast("DPTB2 Utils", "You are in Don't Press The Button 2!", 0xD2FFC8, SoundEvents.PLAYER_LEVELUP));
+		boolean alreadyInDPTB2 = this.isInDPTB2;
+		boolean nowInDPTB2 = scoreboardContent.contains("don't press the button 2") && scoreboardContent.contains("cyborg023");
+
+		if (!nowInDPTB2 && alreadyInDPTB2) {
+			this.onLeaveDPTB2();
+			return;
+		}
+
+		if (nowInDPTB2 && !alreadyInDPTB2) {
+			this.isInDPTB2 = true;
+			this.dptb2SessionId++;
+			this.dptb2JoinGraceTicks = 40;
+			this.buttonTimerReset();
+			MicroTimerManager.reset();
+			ItemCooldownManager.reset();
+			client.getToastManager().addToast(new NotificationToast("DPTB2 Utils", "You are in Don't Press The Button 2!", 0xD2FFC8, SoundEvents.PLAYER_LEVELUP));
+			if (client.getConnection() != null) {
 				client.getConnection().sendCommand("ᴡᴇᴇʙ◆⚅⚀βΓγ-ΔδενΞo-oΨ");
-				// * [WPTB] 2 | 5,525 | 243,535 | Stargazer
 			}
-
+			// * [WPTB] 2 | 5,525 | 243,535 | Stargazer
+			this.refreshWptbStatus();
+		} else if (this.shouldConnect() && (this.websocketClient == null || this.websocketClient.isClosed()) && !this.tryingToConnect) {
 			this.refreshWptbStatus();
 		}
 	}
@@ -302,8 +341,14 @@ public class DPTB2Utils implements ClientModInitializer {
 			LiteralCommandNode<FabricClientCommandSource> c = dispatcher.register(
 					ClientCommands.literal("boots")
 							.executes(context -> {
-								this.openBoots = true;
-								mc.getConnection().sendCommand("backpack");
+								if (!this.isInDPTB2) {
+									if (mc.player != null) mc.player.sendSystemMessage(Component.literal("You must be in Don't Press The Button 2 to use this!").withStyle(ChatFormatting.RED));
+									return 0;
+								}
+								if (mc.getConnection() != null) {
+									this.openBoots = true;
+									mc.getConnection().sendCommand("backpack");
+								}
 								return 1;
 							})
 			);
@@ -312,8 +357,14 @@ public class DPTB2Utils implements ClientModInitializer {
 			LiteralCommandNode<FabricClientCommandSource> c = dispatcher.register(
 					ClientCommands.literal("routes")
 							.executes(context -> {
-								this.openRoutes = true;
-								mc.getConnection().sendCommand("backpack");
+								if (!this.isInDPTB2) {
+									if (mc.player != null) mc.player.sendSystemMessage(Component.literal("You must be in Don't Press The Button 2 to use this!").withStyle(ChatFormatting.RED));
+									return 0;
+								}
+								if (mc.getConnection() != null) {
+									this.openRoutes = true;
+									mc.getConnection().sendCommand("backpack");
+								}
 								return 1;
 							})
 			);
@@ -321,6 +372,32 @@ public class DPTB2Utils implements ClientModInitializer {
 	}
 
 	private void onClientTick(Minecraft var) {
+		if (this.dptb2JoinGraceTicks > 0) {
+			this.dptb2JoinGraceTicks--;
+		}
+
+		if (var.level != this.lastLevel) {
+			this.lastLevel = var.level;
+			if (this.isInDPTB2) {
+				this.onLeaveDPTB2();
+			}
+			this.dptb2CheckCooldown = 20;
+		}
+
+		if (var.level != null && var.getCurrentServer() != null && var.getCurrentServer().ip.toLowerCase(Locale.ROOT).contains("hypixel.net")) {
+			if (this.dptb2CheckCooldown > 0) {
+				this.dptb2CheckCooldown--;
+			}
+			if (this.dptb2CheckCooldown <= 0) {
+				this.dptb2CheckCooldown = 40;
+				try {
+					this.dptb2Check(var);
+				} catch (InterruptedException e) {
+					LOGGER.error("Failed periodic dptb2Check", e);
+				}
+			}
+		}
+
 		if (this.saveFile.lastModified() > this.lastSaved) {
 			this.loadSettings();
 			this.lastSaved = this.saveFile.lastModified();
@@ -481,6 +558,7 @@ public class DPTB2Utils implements ClientModInitializer {
 	public void saveSettings() {
 		try (FileWriter fw = new FileWriter(this.saveFile)) {
 			GSON.toJson(this.config, fw);
+			this.lastSaved = this.saveFile.lastModified();
 			LOGGER.info("Settings saved!");
 		} catch (IOException e) {
 			LOGGER.error("Failed to save settings!", e);
@@ -490,7 +568,14 @@ public class DPTB2Utils implements ClientModInitializer {
 
 	public void loadSettings() {
 		try (FileReader fr = new FileReader(this.saveFile)) {
-			this.config = GSON.fromJson(fr, ModConfigs.class);
+			ModConfigs loaded = GSON.fromJson(fr, ModConfigs.class);
+			this.config = loaded != null ? loaded : new ModConfigs();
+			if (this.config.othersMap == null) this.config.othersMap = new LinkedHashMap<>();
+			if (this.config.notifsMap == null) this.config.notifsMap = new LinkedHashMap<>();
+			if (this.config.buttonTimerMap == null) this.config.buttonTimerMap = new LinkedHashMap<>();
+			if (this.config.itemCooldownMap == null) this.config.itemCooldownMap = new LinkedHashMap<>();
+			if (this.config.waypointsMap == null) this.config.waypointsMap = new LinkedHashMap<>();
+			if (this.config.microTimerMap == null) this.config.microTimerMap = new LinkedHashMap<>();
 			LOGGER.info("Settings loaded!");
 		} catch (IOException e) {
 			LOGGER.error("Failed to load settings!", e);
@@ -567,6 +652,8 @@ public class DPTB2Utils implements ClientModInitializer {
 	}
 
 	public boolean toggleBoolConfig(String prop) {
-		return !this.setBoolConfig(prop, !this.getBoolConfig(prop));
+		boolean next = !this.getBoolConfig(prop);
+		this.setBoolConfig(prop, next);
+		return next;
 	}
 }

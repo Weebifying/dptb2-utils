@@ -115,6 +115,7 @@ public class ModConfigs {
         createNewConfig("buttonTimer.renderBackground", "true", Boolean.class);
         createNewConfig("buttonTimer.posX", "0.5", Float.class);
         createNewConfig("buttonTimer.posY", "0.5", Float.class);
+        createNewConfig("buttonTimer.scale", "1.0", Float.class);
 
         createNewConfig("itemCooldown.enabled", "false", Boolean.class);
         createNewConfig("itemCooldown.textShadow", "false", Boolean.class);
@@ -122,12 +123,14 @@ public class ModConfigs {
         createNewConfig("itemCooldown.textAlign", "left", String.class);
         createNewConfig("itemCooldown.posX", "0", Float.class);
         createNewConfig("itemCooldown.posY", "0.5", Float.class);
+        createNewConfig("itemCooldown.scale", "1.0", Float.class);
 
         createNewConfig("microTimer.enabled", "false", Boolean.class);
         createNewConfig("microTimer.textShadow", "false", Boolean.class);
         createNewConfig("microTimer.renderBackground", "true", Boolean.class);
         createNewConfig("microTimer.posX", "0.25", Float.class);
         createNewConfig("microTimer.posY", "0.5", Float.class);
+        createNewConfig("microTimer.scale", "1.0", Float.class);
 
         createNewConfig("waypoints.enabled", "false", Boolean.class);
     }
@@ -138,6 +141,7 @@ public class ModConfigs {
         if (maps == null) return null;
         Map<String, JsonElement> map = maps[0];
         Map<String, JsonElement> defaultMap = maps[1];
+        if (map == null || defaultMap == null) return null;
         Class<T> clazz = (Class<T>) propertyTypes.get(prop);
 
         if (!map.containsKey(key)) {
@@ -152,6 +156,7 @@ public class ModConfigs {
         if (maps == null) return null;
         Map<String, JsonElement> map = maps[0];
         Map<String, JsonElement> defaultMap = maps[1];
+        if (map == null || defaultMap == null) return null;
         Class<T> clazz = (Class<T>) propertyTypes.get(prop);
 
         JsonElement jsonValue = DPTB2Utils.GSON.toJsonTree(value, clazz);
