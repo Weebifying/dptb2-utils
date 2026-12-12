@@ -159,6 +159,8 @@ public class MicroTimerManager {
 
     public static void initialize() {
         ClientTickEvents.START_CLIENT_TICK.register((mc) -> {
+            if (!DPTB2Utils.getInstance().isInDPTB2) return;
+
             if (MicroTimerManager.eventTimer >= 0) {
                 MicroTimerManager.eventTimer += 1;
             }
@@ -211,6 +213,7 @@ public class MicroTimerManager {
             int height = mc.getWindow().getGuiScaledHeight();
             int posX = (int)(mod.getFloatConfig("microTimer.posX")*width);
             int posY = (int)(mod.getFloatConfig("microTimer.posY")*height);
+            float scale = Math.max(0.5f, Math.min(2.5f, mod.getFloatConfig("microTimer.scale")));
 
             String eventTime = MicroTimerManager.eventTickToTime(MicroTimerManager.eventTimer);
             String trafficTime = MicroTimerManager.trafficTickToTime(MicroTimerManager.trafficTimer, !MicroTimerManager.currentTraffic.equals("§c§lRED"));
@@ -235,30 +238,36 @@ public class MicroTimerManager {
             int lineCount = 2 + (showTrafficDoor ? 2 : 0) + (showBank ? 1 : 0);
             int widgetHeight = lineCount * (mc.font.lineHeight + 3) + 5;
 
+            graphics.pose().pushMatrix();
+            graphics.pose().translate(posX, posY);
+            graphics.pose().scale(scale, scale);
+
             if (mod.getBoolConfig("microTimer.renderBackground")) {
                 graphics.fill(
-                        posX,
-                        posY,
-                        posX + widgetWidth + 8,
-                        posY + widgetHeight,
+                        0,
+                        0,
+                        widgetWidth + 8,
+                        widgetHeight,
                         0x63000000
                 );
             }
 
-            int cursorY = posY + 4;
-            addLine(graphics, posX, cursorY, String.format("%s%s§r (%s§r)", eventPrefix, lastEvent, eventTime));
+            int cursorY = 4;
+            addLine(graphics, 0, cursorY, String.format("%s%s§r (%s§r)", eventPrefix, lastEvent, eventTime));
             cursorY += mc.font.lineHeight + 3;
-            addLine(graphics, posX, cursorY, String.format("%s%s", blessingPrefix, blessingTime));
+            addLine(graphics, 0, cursorY, String.format("%s%s", blessingPrefix, blessingTime));
 
             if (showTrafficDoor) {
                 cursorY += mc.font.lineHeight + 3;
-                addLine(graphics, posX, cursorY, String.format("%s%s§r (%s§r)", trafficPrefix, currentTraffic, trafficTime));
+                addLine(graphics, 0, cursorY, String.format("%s%s§r (%s§r)", trafficPrefix, currentTraffic, trafficTime));
                 cursorY += mc.font.lineHeight + 3;
-                addLine(graphics, posX, cursorY, String.format("%s%s§r (%s§r)", doorPrefix, currentDoor, doorTime));
+                addLine(graphics, 0, cursorY, String.format("%s%s§r (%s§r)", doorPrefix, currentDoor, doorTime));
             } else if (showBank) {
                 cursorY += mc.font.lineHeight + 3;
-                addLine(graphics, posX, cursorY, String.format("%s%s§r (%s§r)", bankPrefix, bankTime, bankStatus));
+                addLine(graphics, 0, cursorY, String.format("%s%s§r (%s§r)", bankPrefix, bankTime, bankStatus));
             }
+
+            graphics.pose().popMatrix();
         }
     }
 }

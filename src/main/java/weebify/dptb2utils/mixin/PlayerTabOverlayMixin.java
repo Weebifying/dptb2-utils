@@ -22,7 +22,7 @@ public class PlayerTabOverlayMixin {
 
     @Inject(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/PlayerFaceExtractor;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/resources/Identifier;IIIZZI)V", shift = At.Shift.BY, by = 2))
     private void renderInject(GuiGraphicsExtractor graphics, int screenWidth, Scoreboard scoreboard, Objective objective, CallbackInfo ci, @Local(ordinal = 16) int localX, @Local(ordinal = 17) int localY, @Local GameProfile localProfile) {
-        if (DPTB2Utils.getInstance().websocketClient != null && DPTB2Utils.getInstance().websocketClient.clientsList.contains(localProfile.name())) {
+        if (DPTB2Utils.getInstance().websocketClient != null && DPTB2Utils.getInstance().websocketClient.clientsList != null && DPTB2Utils.getInstance().websocketClient.clientsList.contains(localProfile.name())) {
             isClient = true;
             ((GuiGraphicsExtractorInvoker)graphics).invokeInnerBlit(RenderPipelines.GUI_TEXTURED, Identifier.fromNamespaceAndPath(DPTB2Utils.MOD_ID, DPTB2Utils.getInstance().getStringConfig("others.indicatorPath")), localX + 9, localX + 18, localY, localY + 9, 0.f, 1.f, 0.f, 1.f, CommonColors.WHITE);
 //            graphics.drawTexture(RenderPipelines.GUI_TEXTURED, Identifier.of(DPTB2Utils.MOD_ID, "icon.png"), localX + 9, localY, 0, 0, 9, 9, 256, 256, 256, 256);

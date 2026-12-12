@@ -7,6 +7,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.CommonColors;
 import weebify.dptb2utils.DPTB2Utils;
 import weebify.dptb2utils.gui.widget.DraggableItemCooldown;
+import weebify.dptb2utils.gui.widget.HudScaleSliderWidget;
 import weebify.dptb2utils.utils.ItemCooldownManager;
 
 import java.util.List;
@@ -17,6 +18,7 @@ public class ItemCooldownConfigScreen extends Screen {
     private final DPTB2Utils mod;
     public Screen parent;
     public DraggableItemCooldown textWidget;
+    private HudScaleSliderWidget scaleSlider;
     private final List<String> alignOptions = List.of("left", "right");
 
     public ItemCooldownConfigScreen(Screen parent, DPTB2Utils mod) {
@@ -48,8 +50,23 @@ public class ItemCooldownConfigScreen extends Screen {
         this.textWidget = new DraggableItemCooldown(
                 mod.getFloatConfig("itemCooldown.posX"),
                 mod.getFloatConfig("itemCooldown.posY"),
+                mod.getFloatConfig("itemCooldown.scale"),
                 ItemCooldownManager.generateRandomCooldowns()
         );
+        this.scaleSlider = new HudScaleSliderWidget(
+                this.width/2 - 75, 125, 150, 20,
+                mod.getFloatConfig("itemCooldown.scale"),
+                (newScale) -> {
+                    mod.setFloatConfig("itemCooldown.scale", newScale);
+                    this.textWidget.setScale(newScale);
+                }
+        );
+        this.textWidget.setOnScaleChange((newScale) -> {
+            mod.setFloatConfig("itemCooldown.scale", newScale);
+            this.scaleSlider.setScale(newScale);
+        });
+        this.addRenderableWidget(this.scaleSlider);
+
         this.textWidget.updatePosition(this.width,  this.height);
         this.addRenderableWidget(this.textWidget);
 
@@ -57,6 +74,8 @@ public class ItemCooldownConfigScreen extends Screen {
             assert this.minecraft != null;
             this.mod.setFloatConfig("itemCooldown.posX", this.textWidget.relX);
             this.mod.setFloatConfig("itemCooldown.posY", this.textWidget.relY);
+            this.mod.setFloatConfig("itemCooldown.scale", this.textWidget.scale);
+            this.mod.saveSettings();
             this.minecraft.setScreen(parent);
         }).bounds(this.width / 2 - 75, this.height - 30 - 10, 150, 20).build());
     }
@@ -70,6 +89,7 @@ public class ItemCooldownConfigScreen extends Screen {
     public void onClose() {
         this.mod.setFloatConfig("itemCooldown.posX", this.textWidget.relX);
         this.mod.setFloatConfig("itemCooldown.posY", this.textWidget.relY);
+        this.mod.setFloatConfig("itemCooldown.scale", this.textWidget.scale);
         this.mod.saveSettings();
         super.onClose();
     }
@@ -78,6 +98,6 @@ public class ItemCooldownConfigScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
         graphics.centeredText(this.font, this.title, this.width/2, 20, CommonColors.WHITE);
-        graphics.centeredText(this.font, Component.literal("(You can drag the timer HUD to move its position on this screen.)"), this.width / 2, 30, CommonColors.WHITE);
+        graphics.centeredText(this.font, Component.literal("(Drag HUD to move, drag corners or use slider to resize.)"), this.width / 2, 30, CommonColors.WHITE);
     }
 }

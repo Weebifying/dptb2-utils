@@ -33,7 +33,7 @@ public class LabelCommandRendererCommandsMixin {
         MultiBufferSource vertexConsumers = Minecraft.getInstance().renderBuffers().bufferSource();
 
         if (mod.isInDPTB2) {
-            if (mod.websocketClient != null && mod.websocketClient.clientsList.stream().anyMatch(username -> name.getString().contains(username))) {
+            if (mod.websocketClient != null && mod.websocketClient.clientsList != null && mod.websocketClient.clientsList.stream().anyMatch(username -> name.getString().contains(username))) {
                 float x = Minecraft.getInstance().font.width(name.getString()) / 2.f + 2;
                 float yOffset = "deadmau5".equals(name.getString()) ? -10.f : 0.f;
                 Matrix4f matrix4f = poseStack.last().pose();

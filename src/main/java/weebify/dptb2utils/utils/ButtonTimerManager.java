@@ -21,6 +21,8 @@ public class ButtonTimerManager {
     public static boolean isDisabled;
     public static boolean isChaos;
     public static int chaosCounter = 0;
+    public static int mayhemGen = 0;
+    public static int disabledGen = 0;
 
     public static Component tickToTime(int ticks) {
         if (ticks < 0) {
@@ -76,26 +78,34 @@ public class ButtonTimerManager {
             int height = mc.getWindow().getGuiScaledHeight();
             int posX = (int)(mod.getFloatConfig("buttonTimer.posX")*width);
             int posY = (int)(mod.getFloatConfig("buttonTimer.posY")*height);
+            float scale = Math.max(0.5f, Math.min(2.5f, mod.getFloatConfig("buttonTimer.scale")));
 
             Component text = ButtonTimerManager.tickToTime(ButtonTimerManager.buttonTimer);
             int textWidth = mc.font.width(text);
+
+            graphics.pose().pushMatrix();
+            graphics.pose().translate(posX, posY);
+            graphics.pose().scale(scale, scale);
+
             if (mod.getBoolConfig("buttonTimer.renderBackground")) {
                 graphics.fill(
-                        posX,
-                        posY,
-                        posX + textWidth + 8,
-                        posY + 15,
+                        0,
+                        0,
+                        textWidth + 8,
+                        15,
                         0x63000000 // ballin it, worked ig
                 );
             }
 
             graphics.text(
                     mc.font, text,
-                    posX + 4,
-                    posY + 4,
+                    4,
+                    4,
                     CommonColors.WHITE,
                     mod.getBoolConfig("buttonTimer.textShadow")
             );
+
+            graphics.pose().popMatrix();
         }
     }
 }

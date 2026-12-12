@@ -54,6 +54,7 @@ public class NotificationsScreen extends Screen {
 
         this.addRenderableWidget(Button.builder(Component.translatable("gui.done"), (btn) -> {
             assert this.minecraft != null;
+            this.mod.saveSettings();
             this.minecraft.setScreen(parent);
         }).bounds(this.width / 2 - 80 - 75, this.height - 30 - 10, 150, 20).build());
 

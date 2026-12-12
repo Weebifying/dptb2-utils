@@ -49,14 +49,18 @@ public class ExternalIndicatorManager {
         }
 
         try {
-            Files.copy(file.toPath(), dest.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            if (!file.toPath().toAbsolutePath().normalize().equals(dest.toPath().toAbsolutePath().normalize())) {
+                Files.copy(file.toPath(), dest.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
 
-            NativeImage image = NativeImage.read((new FileInputStream(dest)));
-            Identifier id = Identifier.fromNamespaceAndPath(DPTB2Utils.MOD_ID, String.format("external/%s", fileName));
-            DynamicTexture texture = new DynamicTexture(id::toString, image);
+            try (FileInputStream fis = new FileInputStream(dest)) {
+                NativeImage image = NativeImage.read(fis);
+                Identifier id = Identifier.fromNamespaceAndPath(DPTB2Utils.MOD_ID, String.format("external/%s", fileName));
+                DynamicTexture texture = new DynamicTexture(id::toString, image);
 
-            registerTexture(id, texture);
-            ExternalIndicatorManager.image = image;
+                registerTexture(id, texture);
+                ExternalIndicatorManager.image = image;
+            }
             return true;
         } catch (IOException e) {
             DPTB2Utils.LOGGER.error("Failed to load external indicator: {}", fileName);
